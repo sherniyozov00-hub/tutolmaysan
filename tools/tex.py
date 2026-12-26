@@ -48,7 +48,7 @@ for d,k in N.items():
             if k=='guard':
                 x=Image.new('RGBA',(1024,1024),(0,0,0,0));dr=ImageDraw.Draw(x);F=[p for p in glob.glob('/usr/share/fonts/**/*Bold*.ttf',recursive=True) if 'Sans' in p or 'Rubik' in p][0];ft=ImageFont.truetype(F,58)
                 w=dr.textlength('QO‘RIQCHI',font=ft);tx=Image.new('RGBA',(int(w)+8,76),(0,0,0,0));ImageDraw.Draw(tx).text((4,2),'QO‘RIQCHI',font=ft,fill=(232,232,224,240));tx=tx.rotate(180)
-                W=int(1024*.185);tx=tx.resize((W,int(tx.height*W/tx.width*1.35)),Image.LANCZOS);x.paste(tx,(int(1024*.5)-W//2,int(1024*.2)));b=Image.alpha_composite(b.convert('RGBA'),x).convert('RGB')
+                W=int(1024*.15);tx=tx.resize((W,int(tx.height*W/tx.width*1.35)),Image.LANCZOS);x.paste(tx,(int(1024*.5)-W//2,int(1024*.2)));b=Image.alpha_composite(b.convert('RGBA'),x).convert('RGB')
             sv(b,k+'_b')
             if k=='m06': sv(dye(b,((h<.04)|(h>.94))&(s>.62)&(v>.2)&(xx>.0)&(yy>.02)&((yy<.86)),'adras',1),'m06_adras')
             if k=='f01': 

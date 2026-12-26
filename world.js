@@ -26,16 +26,16 @@ const atlas = (() => {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 4096;
   const x = c.getContext('2d'), map = {}, list = [], t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 12;
   const paint = ([text, bg, fg], i) => {
-    const px = (i % 2) * 1024, py = (i >> 1) * 256, g = x.createLinearGradient(0, py, 0, py + 256); x.fillStyle = bg; x.fillRect(px, py, 1024, 256);
-    g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(0,0,0,.16)'); x.fillStyle = g; x.fillRect(px, py, 1024, 256);
+    const px = (i % 4) * 512, py = (i >> 2) * 128, g = x.createLinearGradient(0, py, 0, py + 128); x.fillStyle = bg; x.fillRect(px, py, 512, 128);
+    g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(0,0,0,.16)'); x.fillStyle = g; x.fillRect(px, py, 512, 128);
     x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
-    let s = 150; do { x.font = `700 ${s}px Rubik, Arial, sans-serif`; s -= 6; } while (x.measureText(text).width > 880);
-    x.fillText(text, px + 512, py + 138);
+    let s = 76; do { x.font = `700 ${s}px Rubik, Arial, sans-serif`; s -= 3; } while (x.measureText(text).width > 446);
+    x.fillText(text, px + 256, py + 69);
   };
   if (document.fonts) document.fonts.load('700 80px Rubik').then(() => { list.forEach(paint); t.needsUpdate = true; }).catch(() => {});
   return { tex: t, uv(text, bg, fg) {
     const k = text + bg + fg;
-    if (!map[k]) { const i = list.length % 32, px = (i % 2) * 1024, py = (i >> 1) * 256; list.push([text, bg, fg]); paint(list[i], i); t.needsUpdate = true; map[k] = [(px + 3) / 2048, 1 - (py + 253) / 4096, (px + 1021) / 2048, 1 - (py + 3) / 4096]; }
+    if (!map[k]) { const i = list.length % 128, px = (i % 4) * 512, py = (i >> 2) * 128; list.push([text, bg, fg]); paint(list[i], i); t.needsUpdate = true; map[k] = [(px + 2) / 2048, 1 - (py + 126) / 4096, (px + 510) / 2048, 1 - (py + 2) / 4096]; }
     return map[k];
   } };
 })();
@@ -133,6 +133,9 @@ let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
 
 // ---------- Daraxtlar (Toza ferma o'rmonidan) ----------
 const WIND = { value: 0 };
+// Uzoqdagi daraxt: har uchinchi barg tutami qoladi, lekin kattaroq; soya bermaydi
+function lighter(g, step, k) { const s = g.index ? g.toNonIndexed() : g, o = new THREE.BufferGeometry(), n = s.attributes.position.count / 6; for (const name in s.attributes) { const a = s.attributes[name], z = a.itemSize, out = []; for (let q = 0; q < n; q += step) { const b = q * 6 * z, v = Array.from(a.array.slice(b, b + 6 * z)); if (name === 'position') { const c = [0, 0, 0]; for (let i = 0; i < 18; i++) c[i % 3] += v[i] / 6; for (let i = 0; i < 18; i++) v[i] = c[i % 3] + (v[i] - c[i % 3]) * k; } out.push(...v); } o.setAttribute(name, new THREE.Float32BufferAttribute(out, z)); } return o; }
+function stem(g) { g.computeBoundingBox(); const h = g.boundingBox.max.y * .62, p = g.attributes.position; let r = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) < 1) r = Math.max(r, Math.min(.3, Math.hypot(p.getX(i), p.getZ(i)))); return new THREE.CylinderGeometry(r * .45, r * .8, h, 6, 1, true).translate(0, h / 2, 0); }
 const CAP = 130, forest = (() => {
   const g = new THREE.Group(), kinds = {}, D = DARAXT;
   const leafMat = (map, sway) => { const m = new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, alphaTest: .42 }); m.onBeforeCompile = s => { s.uniforms.uT = WIND;
@@ -141,11 +144,13 @@ const CAP = 130, forest = (() => {
   const oak = D.sprig(21, 84, 38, 30, 34, 11, 13), pop = D.sprig(22, 88, 36, 33, 24, 10, 15), sh = D.sprig(24, 80, 34, 30, 22, 8, 15), brown = D.barkTexture('#7b6650', '#54432f'), pale = D.barkTexture('#b9b49c', '#77725c', true), red = D.barkTexture('#6b4a35', '#452e20');
   const skin = { chinor: [oak, brown, 1, [3, 4, 5]], terak: [pop, pale, .8, [1, 2]], archa: [D.needles(), red, .4, [10, 11]], tol: [D.strands(), brown, 1.7, [6, 7]], orik: [pop, red, .8, [8, 9]], buta: [sh, brown, .6, [13, 14]] };
   for (const t in skin) { const [l, b, w, seeds] = skin[t], lm = leafMat(l, w), bm = new THREE.MeshLambertMaterial({ map: b });
-    kinds[t] = seeds.map(q => { const { bark, leaf } = D.GROW[t](q); return [...(bark ? [[bark, bm]] : []), [leaf, lm]].map(([a, m]) => { const e = new THREE.InstancedMesh(a, m, CAP); e.count = 0; e.frustumCulled = false; e.castShadow = e.receiveShadow = true; e.setColorAt(0, _c.set('#fff')); g.add(e); return e; }); }); }
-  return { g, fill(spots) {
-    for (const t in kinds) for (const v of kinds[t]) for (const e of v) e.count = 0;
-    for (const s of spots) { const v = kinds[s.t][s.v % kinds[s.t].length], i = v[0].count; if (i >= CAP) continue; _m.compose(V3(s.x, s.y, s.z), _q.setFromAxisAngle(V3(0, 1, 0), s.r), V3(s.s, s.s, s.s)); for (const e of v) { e.setMatrixAt(i, _m); e.setColorAt(i, _c.setRGB(s.c, s.c, s.c * .96)); e.count = i + 1; } }
-    for (const t in kinds) for (const v of kinds[t]) for (const e of v) { e.instanceMatrix.needsUpdate = true; e.instanceColor.needsUpdate = true; e.visible = e.count > 0; }
+    kinds[t] = seeds.map(q => { const { bark, leaf } = D.GROW[t](q), mk = (l, near) => l.map(([a, m]) => { const e = new THREE.InstancedMesh(a, m, CAP); e.count = 0; e.frustumCulled = false; e.castShadow = near; e.receiveShadow = near; e.setColorAt(0, _c.set('#fff')); g.add(e); return e; });
+      return [mk([...(bark ? [[bark, bm]] : []), [leaf, lm]], true), mk([...(bark ? [[stem(bark), bm]] : []), [lighter(leaf, 3, 1.62), lm]], false)]; }); }
+  const each = f => { for (const t in kinds) for (const v of kinds[t]) for (const l of v) for (const e of l) f(e); };
+  return { g, fill(spots, x, z) {
+    each(e => { e.count = 0; });
+    for (const s of spots) { const l = kinds[s.t][s.v % kinds[s.t].length][(s.x - x) ** 2 + (s.z - z) ** 2 < 3800 ? 0 : 1], i = l[0].count; if (i >= CAP) continue; _m.compose(V3(s.x, s.y, s.z), _q.setFromAxisAngle(V3(0, 1, 0), s.r), V3(s.s, s.s, s.s)); for (const e of l) { e.setMatrixAt(i, _m); e.setColorAt(i, _c.setRGB(s.c, s.c, s.c * .96)); e.count = i + 1; } }
+    each(e => { e.visible = e.count > 0; if (e.visible) { e.instanceMatrix.needsUpdate = true; e.instanceColor.needsUpdate = true; } });
   } };
 })();
 

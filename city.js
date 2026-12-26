@@ -53,7 +53,7 @@ function groundAll(d) {
   mesh((...a) => { for (const g of d.G) if (g[0] === 0) flat(...a, g[1], g[2], -.27, 3, '#e2ddc6'); }, lift(MAT.mays, 2));
   mesh((...a) => { for (const g of d.G) if (g[0] === 1) flat(...a, g[1], g[2], -.22, 6, '#3f5f60'); for (const w of d.W) ribbon(...a, w[1], w[0] / 10, -.22, 6, '#3f5f60'); }, lift(MAT.suv, 3));
   mesh((...a) => { for (const r of d.R) if (r[0] === 4) ribbon(...a, r[2], r[1] / 10, -.16, 2, '#d8d2c6'); }, lift(MAT.brus, 4));
-  mesh((...a) => { for (const r of d.R) if (r[0] < 4) ribbon(...a, r[2], r[1] / 10, -.1 + (3 - r[0]) * .02, 3.75, '#ffffff'); }, lift(MAT.asph, 5));
+  mesh((...a) => { for (const r of d.R) if (r[0] < 4) ribbon(...a, r[2], r[1] / 10, -.1 + (3 - r[0]) * .02, 3.75, '#e9eefa'); }, lift(MAT.asph, 5));
 }
 
 // ---------- Binolar ----------
@@ -96,7 +96,7 @@ function streetPart(b, s0, s1) { // yugurish yo'li: qoplama, bordyur, yo'lak, ch
   const side = (l, y0, y1, col, a, z) => { const A = RT.at(a, {}), B = RT.at(z, {}), v = (f, y, s) => [f.x + Math.cos(f.h) * l(s), y, f.z + Math.sin(f.h) * l(s)], q = [v(A, y0, a), v(B, y0, z), v(B, y1, z), v(A, y1, a)]; b.poly(l(a) > 0 ? q.reverse() : q, col); };
   for (let s = s0; s < s1; s += SEC) {
     const e = Math.min(s1, s + SEC); if (inMall(s) && inMall(e)) continue;
-    const [, nm] = RT.sec(s), th = theme(s) === 'piyoda' || RT.wrap(s) < RT.m0, [L, Rr] = RT.lr(s + 20), rk = th ? (/Sakich|Zarq/.test(nm) ? 'brus' : 'brusq') : 'asph'; strip(Lf(0), Rf(0), .02, rk, rk === 'brusq' ? '#f2e4dc' : '#ffffff', s, e);
+    const [, nm] = RT.sec(s), th = theme(s) === 'piyoda' || RT.wrap(s) < RT.m0, [L, Rr] = RT.lr(s + 20), rk = th ? (/Sakich|Zarq/.test(nm) ? 'brus' : 'brusq') : 'asph'; strip(Lf(0), Rf(0), .02, rk, rk === 'brusq' ? '#f2e4dc' : rk === 'asph' ? '#e9eefa' : '#ffffff', s, e);
     for (let a = s; a < e; a += 4) { if (RT.cross(a + 2)) continue; const z = Math.min(e, a + 4); strip(Lf(-5.2), Lf(-.2), .16, 'brus', '#f0eadf', a, z); strip(Rf(.2), Rf(5.2), .16, 'brus', '#f0eadf', a, z); strip(Lf(-.2), Lf(0), .17, 'gran', '#e2ded6', a, z); strip(Rf(0), Rf(.2), .17, 'gran', '#e2ded6', a, z); side(Lf(0), .02, .17, '#b5b1a9', a, z); side(Rf(0), .02, .17, '#b5b1a9', a, z); }
     if (!th) {
       const W = L + Rr, xs = [-LANE / 2, LANE / 2]; for (let x = -4.6; x > -L + 2; x -= 3.6) xs.push(x); for (let a = s; a < e; a += 6) if (!RT.cross(a) && !RT.cross(a + 3)) for (const x of xs) strip(x - .065, x + .065, .035, 'suvoq', '#e4e2da', a, a + 3);
@@ -107,15 +107,24 @@ function streetPart(b, s0, s1) { // yugurish yo'li: qoplama, bordyur, yo'lak, ch
     const ps = (a, l, f) => { if (RT.cross(a) || inMall(a) || inMall(a - 8) || inMall(a + 8)) return; const v = RT.at(a, {}); b.at(v.x + Math.cos(v.h) * l, v.z + Math.sin(v.h) * l, -v.h, .16); f(); b.at(); };
     for (const q of [-1, 1]) { const l = d => q < 0 ? -RT.lr(s + d)[0] : RT.lr(s + d)[1]; ps(s + (q > 0 ? 8 : 26), l(q > 0 ? 8 : 26) + q * .7, () => lamp(b, 0, 0, -q)); if (hash(s * q + 3) < .5) ps(s + 18, l(18) + q * 4.4, () => { bench(b, 0, 0, q); urn(b, 0, 1.5); }); for (let d = 4; d < 40; d += 9) if (hash(s + d * q) < .85) ps(s + d, l(d) + q * 1.9, () => b.box(1.3, .02, 1.3, 0, -.005, 0, '#5a4a38').box(1.4, .05, .08, 0, 0, .7, '#a9a59d').box(1.4, .05, .08, 0, 0, -.7, '#a9a59d').box(.08, .05, 1.4, .7, 0, 0, '#a9a59d').box(.08, .05, 1.4, -.7, 0, 0, '#a9a59d')); }
   }
+  // Yo'lak ortidagi maysa, buta va past panjara: faqat bino va ko'cha yo'q joyda
+  const near = new Set(); for (let k = s0 / SEC - 1; k <= s1 / SEC; k++) for (const i of CD.S[k] || []) near.add(i); const boxes = [...near].map(i => { const p = CD.B[i][0]; let a = 1e9, b = 1e9, d = -1e9, e = -1e9; for (let k = 0; k < p.length; k += 2) { a = Math.min(a, p[k]); d = Math.max(d, p[k]); b = Math.min(b, p[k + 1]); e = Math.max(e, p[k + 1]); } return [a / 10 - 1.5, b / 10 - 1.5, d / 10 + 1.5, e / 10 + 1.5]; });
+  const clear = (s, l) => { const f = RT.at(s, {}), x = f.x + Math.cos(f.h) * l, z = f.z + Math.sin(f.h) * l; return !boxes.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3]); };
+  for (let a = s0; a < s1; a += 4) { if (inMall(a - 12) || inMall(a + 12) || RT.cross(a - 3) || RT.cross(a + 2) || RT.cross(a + 7) || RT.curve(a - 4, a + 8) > 1 / 60) continue; for (const q of [-1, 1]) { const l = s => (q < 0 ? -RT.lr(s)[0] : RT.lr(s)[1]) + q * 5.3; if (!clear(a + 2, l(a + 2) + q * 2) || !clear(a + 2, l(a + 2) + q * 6)) continue; strip(q < 0 ? s => l(s) - 6.4 : l, q < 0 ? l : s => l(s) + 6.4, .13, 'mays', '#efeedd', a, a + 4);
+    const f = RT.at(a + 2, {}); b.at(f.x + Math.cos(f.h) * l(a + 2), f.z + Math.sin(f.h) * l(a + 2), -f.h, .1); b.box(.12, .12, 4, 0, 0, 0, '#c9c5bb'); if (hash(Math.floor(a / 20) * q + 5) < .6) { b.box(.6, .6, 4.02, q * .75, 0, 0, '#3f5a2c'); for (let k = 0; k < 9; k++) b.add(new THREE.PlaneGeometry(.75, .42), q * .75 + (hash(a + k) - .5) * .5, .58, -1.8 + k * .45, '#cfd8b0', { m: 'ot', ry: hash(a * k) * 3 }); } b.at(); } }
   // Piyodalar o'tish joylari
   for (const [i0, i1] of CD.X) { const a = i0 * CD.step, z = i1 * CD.step; if (a < s0 || a >= s1 || z - a < 14 || inMall(a)) continue; const [L, W] = RT.lr(a); for (const m of [a + 1, z - 4]) { if (RT.curve(m, m + 3) > .02) continue; for (let x = -L + .5; x < W - .4; x += 1) strip(x, x + .5, .037, 'suvoq', '#e6e4dc', m, m + 3); } }
 }
-const stops = () => { // haqiqiy bekat va metro joylari
-  const b = new Builder(); for (let i = 0; i < CD.bus.length; i += 2) { const x = CD.bus[i] / 10, z = CD.bus[i + 1] / 10, s = RT.near(x, z), f = RT.at(s, {}), lr = RT.lr(s), sd = (x - f.x) * Math.cos(f.h) + (z - f.z) * Math.sin(f.h) > 0 ? 1 : -1; if (inMall(s) || RT.cross(s)) continue;
+function light3(b, x, z, ry, arm) { const M = { m: 'metal' }; b.at(x, z, ry, .1); b.cyl(.07, .1, 5.6, 0, 0, 0, '#5b6167', 12, M).box(Math.abs(arm), .1, .1, arm / 2, 5.45, 0, '#5b6167', M); for (const [u, y] of [[arm, 4.55], [0, 2.7]]) { b.rbox(.34, .98, .2, u, y, .06, '#1d2022', .05); ['#5a1512', '#5a4212', '#2fa566'].forEach((c, i) => b.cyl(.1, .1, .03, u, y + .74 - i * .29, .17, c, 14, i === 2 ? { glow: 1, rx: Math.PI / 2 } : { rx: Math.PI / 2 })); } b.at(); }
+const signsPart = (b, s0, s1) => {
+  for (const [i0, i1] of CD.X) { const a = i0 * CD.step - 1, z = i1 * CD.step + 3; if (a < s0 || a >= s1 || z - a < 16 || inMall(a) || inMall(z) || RT.curve(a - 6, a) > .02) continue; const f = RT.at(a, {}), [L, W] = RT.lr(a), c = Math.cos(f.h), n = Math.sin(f.h); light3(b, f.x + c * (W + .9), f.z + n * (W + .9), -f.h, -3.4); if (L < 20) light3(b, f.x - c * (L + .9), f.z - n * (L + .9), -f.h, 3.4);
+    const nm = RT.sec(z + 12)[1]; if (!nm || nm === 'Srkver') continue; const g = RT.at(z + 5, {}), w = RT.lr(z + 5)[1] + 1.3; b.at(g.x + Math.cos(g.h) * w, g.z + Math.sin(g.h) * w, -g.h, .15); b.cyl(.04, .05, 3.5, 0, 0, 0, '#5b6167', 12, { m: 'metal' }).rbox(2.5, .62, .06, 0, 2.95, .03, '#1f4a7c', .03).sign(nm.replace(/'/g, '‘'), 2.42, .56, 0, 3.26, .075, 0, '#1f4a7c', '#ffffff'); b.at(); }
+};
+const stops = (b, s0, s1) => { // haqiqiy bekat va metro joylari
+  for (let i = 0; i < CD.bus.length; i += 2) { const x = CD.bus[i] / 10, z = CD.bus[i + 1] / 10, s = RT.near(x, z), f = RT.at(s, {}), lr = RT.lr(s), sd = (x - f.x) * Math.cos(f.h) + (z - f.z) * Math.sin(f.h) > 0 ? 1 : -1; if (s < s0 || s >= s1 || inMall(s) || RT.cross(s)) continue;
     b.at(f.x + Math.cos(f.h) * (sd > 0 ? lr[1] + 4 : -lr[0] - 4), f.z + Math.sin(f.h) * (sd > 0 ? lr[1] + 4 : -lr[0] - 4), -f.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), .16); const M = { m: 'metal' }; for (const e of [-2, 2]) b.box(.08, 2.5, .08, e, 0, -.6, '#4d5358', M).box(.08, 2.5, .08, e, 0, .6, '#4d5358', M); b.rbox(4.6, .12, 1.9, 0, 2.5, 0, '#5b6167', .04, M).box(4, 1.7, .03, 0, .5, -.64, '#7d9196', { m: 'oyna' }).box(3.2, .07, .45, 0, .48, -.3, '#c9a37c', { m: 'yog' }).box(1.6, .34, .05, 0, 2.13, .62, '#26486a').sign('BEKAT', 1.5, .3, 0, 2.3, .66, 0, '#26486a', '#ffffff'); b.at(); }
-  for (const [n, x, z] of CD.metro) { const X = x / 10, Z = z / 10, s = RT.near(X, Z), f = RT.at(s, {}), lr = RT.lr(s), sd = (X - f.x) * Math.cos(f.h) + (Z - f.z) * Math.sin(f.h) > 0 ? 1 : -1, l = Math.max((sd > 0 ? lr[1] : lr[0]) + 6.4, Math.min(26, Math.hypot(X - f.x, Z - f.z))); b.at(f.x + Math.cos(f.h) * sd * l, f.z + Math.sin(f.h) * sd * l, -f.h, .1);
+  for (const [n, x, z] of CD.metro) { const X = x / 10, Z = z / 10, s = RT.near(X, Z), f = RT.at(s, {}), lr = RT.lr(s), sd = (X - f.x) * Math.cos(f.h) + (Z - f.z) * Math.sin(f.h) > 0 ? 1 : -1, l = Math.max((sd > 0 ? lr[1] : lr[0]) + 6.4, Math.min(26, Math.hypot(X - f.x, Z - f.z))); if (s < s0 || s >= s1) continue; b.at(f.x + Math.cos(f.h) * sd * l, f.z + Math.sin(f.h) * sd * l, -f.h, .1);
     b.box(5, 1, .25, 0, 0, -3.4, '#c9c4ba', { m: 'gran' }).box(.25, 1, 7, -2.5, 0, 0, '#c9c4ba', { m: 'gran' }).box(.25, 1, 7, 2.5, 0, 0, '#c9c4ba', { m: 'gran' }).box(4.6, .1, 6.6, 0, .05, 0, '#1d2022').cyl(.07, .07, 4.4, 3, 0, 3.4, '#50555a', 12, { m: 'metal' }).rbox(1.1, 1.1, .2, 3, 4.3, 3.4, '#a3262c', .08).sign('M', .8, .8, 3, 4.85, 3.51, 0, '#a3262c', '#ffffff').box(3.6, .5, .1, 0, 1.15, 3.55, '#26486a').sign(n.toUpperCase().replace(/'/g, '‘'), 3.5, .44, 0, 1.4, 3.61, 0, '#26486a', '#ffffff'); b.at(); }
-  const m = b.done()(); m.traverse(e => { e.castShadow = false; }); city.add(m);
 };
 
 // ---------- Bo'laklab qurish: faqat oldindagi kvartallar xotirada turadi ----------
@@ -123,7 +132,7 @@ const extra = {}, parts = new Map(), mallMk = {}; let spots = {};
 function part(g) {
   const b = new Builder(), s0 = g * GRP, s1 = Math.min(RT.L, s0 + GRP); if (s0 >= RT.L) return null; seed = 1000 + g * 37; const seen = new Set();
   for (let k = s0 / SEC; k < s1 / SEC; k++) for (const i of CD.S[k] || []) if (!seen.has(i)) { seen.add(i); building(b, CD, i, true); }
-  streetPart(b, s0, s1); const o = b.done()(); o.traverse(e => { if (e.isMesh) { e.castShadow = e.material === MAT.metal || e.material === MAT.yog; } });
+  streetPart(b, s0, s1); stops(b, s0, s1); signsPart(b, s0, s1); const o = b.done()(); o.traverse(e => { if (e.isMesh) { e.castShadow = e.material === MAT.metal || e.material === MAT.yog; } });
   // Savdo markazi ichi: yo'nalish bo'ylab zal bo'laklari
   if (s1 > RT.m0 && s0 < RT.m1) for (let s = RT.m0, i = 0; s < RT.m1 - 8; s += CHUNK, i++) if (s >= s0 && s < s1) { const m = (mallMk[i % 3] = mallMk[i % 3] || mall(i % 3))(); place(m, s + 15, 0); const f = RT.at(s + 15, {}); m.position.set(f.x - Math.sin(f.h) * 15, 0, f.z + Math.cos(f.h) * 15); m.rotation.y = -f.h; o.add(m); }
   o.g = g; city.add(o); return o;
@@ -137,12 +146,12 @@ function stream(s, all) {
   const w = RT.wrap(s), a = Math.max(0, Math.floor((w - 60) / GRP)), want = []; for (let d = -60; d < 330; d += GRP / 2) { const g = Math.floor(RT.wrap(Math.max(0, s + d)) / GRP); if (!want.includes(g)) want.push(g); }
   for (const [g, o] of parts) if (!want.includes(g)) { city.remove(o); o.traverse(e => { if (e.isMesh && !e.parent.spots?.keep && e.geometry && !Object.values(mallGeo).includes(e.geometry)) { if (o.children.includes(e)) e.geometry.dispose(); } }); parts.delete(g); }
   for (const g of want) if (!parts.has(g)) { const o = part(g); if (o) parts.set(g, o); if (!all) break; }
-  const k = Math.floor(w / SEC); if (k !== curSec || all) { curSec = k; const l = [], u = new Set(); for (let d = -40; d < 260; d += SEC) { const q = Math.floor(RT.wrap(Math.max(0, s + d)) / SEC); if (!u.has(q)) { u.add(q); l.push(...trees(q)); } } forest.fill(l); }
+  const k = Math.floor(w / (SEC / 2)); if (k !== curSec || all) { curSec = k; const l = [], u = new Set(); for (let d = -40; d < 260; d += SEC) { const q = Math.floor(RT.wrap(Math.max(0, s + d)) / SEC); if (!u.has(q)) { u.add(q); l.push(...trees(q)); } } const f = RT.at(s + 22, {}); forest.fill(l, f.x, f.z); }
 }
 const mallGeo = {};
 
 async function buildCity(data) {
-  CD = data; RT = route(CD); groundAll(CD); stops();
+  CD = data; RT = route(CD); groundAll(CD);
   // Savdo markazining tashqi devori: yo'l kirgan joylari ochiq qoladi
   { const b = new Builder(), p = CD.mallP, n = p.length / 2, cw = area2(p) > 0, V = []; for (let k = 0; k < n; k++) { const i = cw ? k : n - 1 - k; V.push([p[i * 2] / 10, p[i * 2 + 1] / 10]); } const I = RT.at(RT.m0, {}), O = RT.at(RT.m1, {});
     for (let k = 0; k < n; k++) { const B = V[k], A = V[(k + 1) % n], L = Math.hypot(B[0] - A[0], B[1] - A[1]), N = Math.max(1, Math.round(L / 3)); for (let j = 0; j < N; j++) { const f = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], a = f(j / N), c = f((j + 1) / N), m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], hole = Math.min(Math.hypot(m[0] - I.x, m[1] - I.z), Math.hypot(m[0] - O.x, m[1] - O.z)) < 9.5; wall(b, a, c, hole ? 8.8 : 0, 13, hole ? 'tosh' : 'shisha', '#ffffff', j * 3); } }

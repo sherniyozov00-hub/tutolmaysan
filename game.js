@@ -62,7 +62,7 @@ function music() {
 
 // ---------- Sahna ----------
 const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-const DPR = devicePixelRatio || 1, top = () => S.soft ? Math.min(DPR, 1.6) : Math.min(DPR, 3); let ratio = top(); renderer.setPixelRatio(ratio);
+const DPR = devicePixelRatio || 1, top = () => S.soft ? Math.min(DPR, 1.6) : Math.min(DPR, 2.5); let ratio = top(); renderer.setPixelRatio(ratio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .25, 900); scene.fog = new THREE.Fog('#c8d5dd', 70, 330);
 const hemi = new THREE.HemisphereLight('#fff', '#ccc', 1.6), sun = new THREE.DirectionalLight('#fff', 2.4); scene.add(hemi, sun, sun.target);
