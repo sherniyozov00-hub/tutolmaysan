@@ -1,0 +1,306 @@
+// Shahar: teksturalar, daraxtlar, binolar, mashinalar, to'siqlar, odamlar.
+// Odamlar: Microsoft Rocketbox (MIT). Aks rasmlari: pmndrs/assets (CC0). Daraxtlar: Toza ferma. Qolgani shu o'yin uchun yasalgan.
+const LANE = 2.3, CHUNK = 30;
+
+// Dunyoni ufqqa qarab egish (soya hisobiga tegmaydi)
+THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('gl_Position = projectionMatrix * mvPosition;', `#ifndef DEPTH_PACKING
+  mvPosition.y -= mvPosition.z * mvPosition.z * 0.00022;
+  #endif
+  gl_Position = projectionMatrix * mvPosition;`);
+
+// ---------- Fayllar ----------
+const waits = [];
+let loaded = 0;
+const track0 = p => { waits.push(p); p.then(() => { loaded++; const e = document.getElementById('lb'); if (e) e.style.width = loaded / waits.length * 100 + '%'; }); return p; };
+// Tarqatish nusxasida (window.PAKET) fayllar paketlarga yig'ilgan bo'ladi: paket.py
+const PACK = {}, asked = {}, src = (u, f) => window.PAKET ? (asked[f] ||= fetch(`p/${f}.json`).then(r => r.json()).then(j => { Object.assign(PACK, j); })).then(() => PACK[u]) : Promise.resolve(u);
+const picture = (u, f) => src(u, f).then(q => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = q; }));
+function tex(url, srgb = true, rep = true) {
+  const t = new THREE.Texture(); track0(picture(url, 't').then(i => { t.image = i; t.needsUpdate = true; }, () => {}));
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 12; return t;
+}
+const T = (n, s) => tex(`t/${n}.webp`, s);
+
+// Yozuvlar uchun umumiy tekstura
+const atlas = (() => {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 4096;
+  const x = c.getContext('2d'), map = {}, list = [], t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 12;
+  const paint = ([text, bg, fg], i) => {
+    const px = (i % 2) * 1024, py = (i >> 1) * 256, g = x.createLinearGradient(0, py, 0, py + 256); x.fillStyle = bg; x.fillRect(px, py, 1024, 256);
+    g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(0,0,0,.16)'); x.fillStyle = g; x.fillRect(px, py, 1024, 256);
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let s = 150; do { x.font = `700 ${s}px Rubik, Arial, sans-serif`; s -= 6; } while (x.measureText(text).width > 880);
+    x.fillText(text, px + 512, py + 138);
+  };
+  if (document.fonts) document.fonts.load('700 80px Rubik').then(() => { list.forEach(paint); t.needsUpdate = true; }).catch(() => {});
+  return { tex: t, uv(text, bg, fg) {
+    const k = text + bg + fg;
+    if (!map[k]) { const i = list.length % 32, px = (i % 2) * 1024, py = (i >> 1) * 256; list.push([text, bg, fg]); paint(list[i], i); t.needsUpdate = true; map[k] = [(px + 3) / 2048, 1 - (py + 253) / 4096, (px + 1021) / 2048, 1 - (py + 3) / 4096]; }
+    return map[k];
+  } };
+})();
+
+// ---------- Materiallar ----------
+const VC = { vertexColors: true }, std = o => new THREE.MeshStandardMaterial({ ...VC, ...o }), lam = o => new THREE.MeshLambertMaterial({ ...VC, ...o });
+const nl = (n, k = 1) => ({ map: T(n), normalMap: T(n + '_n', false), normalScale: new THREE.Vector2(k, k) });
+const facade = (n, o) => { const m = std({ map: T(n), emissiveMap: T(n + '_e'), emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0, roughness: .8, ...o }); NIGHT.push([m, .85]); return m; }, NIGHT = [];
+function rugTex() {
+  const c = document.createElement('canvas'); c.width = 768; c.height = 1152; const x = c.getContext('2d'), F = (k, m) => { x.fillStyle = k; x.fillRect(m, m, 768 - m * 2, 1152 - m * 2); };
+  F('#cdbb94', 0); F('#5e1722', 26); F('#a5803f', 92); F('#22403f', 108); F('#7c2329', 150);
+  const dia = (a, b, r, k) => { x.fillStyle = k; x.beginPath(); for (let i = 0; i < 16; i++) { const q = i / 16 * 6.283, w = 1 / (Math.abs(Math.cos(q)) + Math.abs(Math.sin(q))) * (i % 2 ? .93 : 1); x.lineTo(a + Math.cos(q) * r * w, b + Math.sin(q) * r * w); } x.fill(); };
+  for (let i = 0; i < 13; i++) for (const a of [59, 709]) dia(a, 72 + i * 84, 24, i % 2 ? '#cdbb94' : '#a5803f'); for (let i = 1; i < 8; i++) for (const b of [59, 1093]) dia(59 + i * 81.2, b, 24, i % 2 ? '#cdbb94' : '#a5803f');
+  for (let i = 0; i < 3; i++) for (const [r, k] of [[140, '#cdbb94'], [122, '#1f2b45'], [84, '#a5803f'], [56, '#7c2329'], [26, '#cdbb94']]) dia(384, 296 + i * 280, r, k);
+  const d = x.getImageData(0, 0, 768, 1152), p = d.data; for (let i = 0; i < p.length; i += 4) { const e = (Math.random() - .5) * 26 + ((i / 3072 | 0) % 3 ? 0 : -9); p[i] += e; p[i + 1] += e; p[i + 2] += e; } x.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function bladeTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 90; i++) { const a = r() * 256, h = 34 + r() * 84, w = 2 + r() * 2.4, l = (r() - .5) * 40, g = 70 + r() * 60; x.fillStyle = `rgb(${g * .82 | 0},${g * 1.05 | 0},${g * .42 | 0})`; x.beginPath(); x.moveTo(a - w, 128); x.quadraticCurveTo(a, 128 - h * .6, a + l, 128 - h); x.quadraticCurveTo(a + w, 128 - h * .5, a + w, 128); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function melonTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#6f8a4a'; x.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 12; i++) { x.strokeStyle = '#24391f'; for (let k = 0; k < 5; k++) { x.lineWidth = 3 + Math.random() * 7; x.beginPath(); let a = i * 42.7 + 14; for (let y = 0; y <= 256; y += 12) x.lineTo(a + Math.sin(y * .09 + k * 2 + i) * 5 + (Math.random() - .5) * 9, y); x.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const vit = T('vitrina');
+const MAT = {
+  lit: lam({}), glow: new THREE.MeshBasicMaterial(VC), sign: new THREE.MeshLambertMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: .12 }),
+  shine: std({ roughness: .3, metalness: .25 }), oyna: std({ roughness: .06, metalness: .55 }), metal: std({ roughness: .42, metalness: .75 }), suv: std({ roughness: .05, metalness: .3 }),
+  asph: lam(nl('asph', .8)), brus: lam(nl('brus')), brusq: lam(nl('brusq')), gran: lam(nl('gran', .7)), gisht: lam(nl('gisht')), suvoq: lam(nl('suvoq', .6)), yog: lam(nl('yog')), mays: lam({ map: T('mays') }),
+  zal: std({ map: T('zal'), roughness: .2, metalness: 0 }),
+  panel: facade('panel'), uy: facade('uy'), tosh: facade('tosh'), shisha: facade('shisha', { roughness: .1, metalness: .5 }),
+  vitrina: lam({ map: vit, emissiveMap: vit, emissive: '#ffffff', emissiveIntensity: .3 }),
+  lampa: lam({ emissive: '#ffd9a0', emissiveIntensity: .15 }), ot: lam({ map: bladeTex(), alphaTest: .4, side: THREE.DoubleSide }), gilam: lam({ map: rugTex(), side: THREE.DoubleSide }), tarvuz: std({ map: melonTex(), roughness: .45 }),
+};
+NIGHT.push([MAT.lampa, 2.2], [MAT.vitrina, .55], [MAT.sign, .55]);
+const TILE = { asph: [3.75, 3.75], brus: [2, 2], brusq: [2, 2], gran: [2.5, 2.5], gisht: [2, 2], suvoq: [6, 6], yog: [2, 2], mays: [3, 3], zal: [5, 5], panel: [12, 12], uy: [12, 12], tosh: [12, 12], shisha: [12, 12], vitrina: [12, 3], ot: 1, gilam: 1, tarvuz: 1 };
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color(), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+class Builder {
+  constructor() { this.b = {}; this.s = [[], [], []]; this.spots = []; this.M = null; }
+  at(x, z, ry, y = 0) { this.M = x === undefined ? null : [x, y, z, Math.cos(ry), Math.sin(ry)]; return this; }
+  add(geo, x, y, z, color, o = {}) {
+    const g = geo.index ? geo.toNonIndexed() : geo, key = o.glow ? 'glow' : o.m || 'lit', ts = TILE[key], own = ts === 1 || o.own;
+    _e.set(o.rx || 0, o.ry || 0, o.rz || 0); _q.setFromEuler(_e);
+    _m.compose(V3(x, y, z), _q, V3(o.sx || 1, o.sy || 1, o.sz || 1)); g.applyMatrix4(_m); _c.set(color);
+    const [P, N, C, U] = this.b[key] || (this.b[key] = [[], [], [], []]), p = g.attributes.position.array, n = g.attributes.normal.array, uv = g.attributes.uv && g.attributes.uv.array;
+    for (let i = 0, k = 0; i < p.length; i += 3, k += 2) {
+      const X = p[i], Y = p[i + 1], Z = p[i + 2], ny = n[i + 1], f = key === 'glow' || ny > .5 ? 1 : Math.min(1, .8 + Math.max(0, Y) * .09);
+      const M = this.M, nx = n[i], nz = n[i + 2]; if (M) { P.push(M[0] + X * M[3] + Z * M[4], Y + M[1], M[2] - X * M[4] + Z * M[3]); N.push(nx * M[3] + nz * M[4], ny, -nx * M[4] + nz * M[3]); } else { P.push(X, Y, Z); N.push(nx, ny, nz); } C.push(_c.r * f, _c.g * f, _c.b * f);
+      if (own) U.push(uv[k] * (o.own ? o.own[0] : 1), uv[k + 1] * (o.own ? o.own[1] : 1));
+      else if (ts) { if (Math.abs(ny) > .5) U.push(X / ts[0], Z / ts[1]); else U.push(((Math.abs(n[i]) > .5 ? Z : X) + (o.uo || 0)) / ts[0], (Y - (o.vo || 0)) / ts[1]); }
+    }
+    return this;
+  }
+  // y - pastki sath
+  box(w, h, d, x, y, z, c, o) { return this.add(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, c, o); }
+  cyl(rt, rb, h, x, y, z, c, seg = 14, o) { return this.add(new THREE.CylinderGeometry(rt, rb, h, seg), x, y + h / 2, z, c, o); }
+  ball(r, x, y, z, c, o) { return this.add(new THREE.SphereGeometry(r, r > .25 ? 18 : 10, r > .25 ? 12 : 7), x, y, z, c, o); }
+  rbox(w, h, d, x, y, z, c, r = .1, o) {
+    const s = new THREE.Shape(), a = w / 2 - r, b = h - r * 2; s.moveTo(-a, 0); s.lineTo(a, 0); s.lineTo(a, b); s.lineTo(-a, b); s.lineTo(-a, 0);
+    const g = new THREE.ExtrudeGeometry(s, { depth: d - r * 2, bevelThickness: r, bevelSize: r, bevelSegments: 4, curveSegments: 4 }); g.translate(0, r, -d / 2 + r); return this.add(g, x, y, z, c, o);
+  }
+  poly(pts, c, o) { const a = []; for (let i = 1; i < pts.length - 1; i++) a.push(...pts[0], ...pts[i], ...pts[i + 1]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); return this.add(g, 0, 0, 0, c, o); }
+  // Kesimlar bo'ylab tortilgan silliq kuzov: [z, yarim eni, pasti, tepasi, radius]
+  loft(cuts, c, o) {
+    const ring = ([z, w, y0, y1, r]) => { const p = [[w * .9, y0], [w * .985, y0 + (y1 - y0) * .22], [w, y0 + (y1 - y0) * .55], [w * .985, y1 - r]]; for (let i = 1; i <= 6; i++) { const a = i / 6 * Math.PI / 2; p.push([w * .985 - r + Math.cos(a) * r, y1 - r + Math.sin(a) * r]); } p.push([w * .4, y1 + .012]); return [...p, [0, y1 + .018], ...p.slice().reverse().map(([x, y]) => [-x, y])].map(q => V3(q[0], q[1], z)); };
+    const R = cuts.map(ring), n = R[0].length, pos = [], ix = []; R.forEach(r => r.forEach(v => pos.push(v.x, v.y, v.z)));
+    for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, d = a + n; ix.push(a, a + 1, d, a + 1, d + 1, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals();
+    const sgn = g.attributes.normal.getX(n * (R.length >> 1) + 2); if (sgn < 0) { g.setIndex(ix.map((v, i) => i % 3 === 1 ? ix[i + 1] : i % 3 === 2 ? ix[i - 1] : v)); g.computeVertexNormals(); }
+    this.add(g, 0, 0, 0, c, o); for (const [r, back] of [[R[0], 1], [R[R.length - 1], 0]]) { const flip = (r[0].z > cuts[cuts.length >> 1][0]); this.poly((flip ? r : r.slice().reverse()).map(v => [v.x, v.y, v.z]), c, o); } return this;
+  }
+  sign(text, w, h, x, y, z, ry, bg, fg) {
+    const [u0, v0, u1, v1] = atlas.uv(text, bg, fg), g = new THREE.PlaneGeometry(w, h).toNonIndexed(); g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); if (this.M) { const [a, q, c, k, l] = this.M; g.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.atan2(l, k)).setPosition(a, q, c)); }
+    const p = g.attributes.position.array, n = g.attributes.normal.array, t = g.attributes.uv.array;
+    for (let i = 0; i < 6; i++) { this.s[0].push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); this.s[1].push(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]); this.s[2].push(u0 + t[i * 2] * (u1 - u0), v0 + t[i * 2 + 1] * (v1 - v0)); }
+    return this;
+  }
+  tree(t, x, z, s = 1) { this.spots.push({ t, x, z, s, y: 0, r: R() * 6.28, v: Math.floor(R() * 9), c: .82 + R() * .3 }); return this; }
+  grass(x0, x1, z0, z1, n) { for (let i = 0; i < n; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), h = .2 + R() * .2, a = R() * 3.14; for (const q of [0, 1.57]) this.add(new THREE.PlaneGeometry(.75, h), x, .14 + h / 2, z, ['#ffffff', '#e6e0b8', '#dfeacb'][i % 3], { m: 'ot', ry: a + q }); } return this; }
+  done(shadow) {
+    const parts = [], spots = this.spots, mk = (P, N, C, U, m) => { const g = new THREE.BufferGeometry(), A = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); A('position', P, 3); A('normal', N, 3); if (C) A('color', C, 3); if (U && U.length) A('uv', U, 2); parts.push([g, m]); };
+    for (const k in this.b) mk(...this.b[k], MAT[k]); if (this.s[0].length) mk(this.s[0], this.s[1], null, this.s[2], MAT.sign); this.b = this.s = null;
+    return () => {
+      const o = new THREE.Group(); o.spots = spots;
+      for (const [g, m] of parts) { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.castShadow = (shadow && m !== MAT.sign) || m === MAT.metal || m === MAT.yog; e.receiveShadow = m !== MAT.glow; o.add(e); }
+      return o;
+    };
+  }
+}
+let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(R() * a.length)];
+
+// ---------- Daraxtlar (Toza ferma o'rmonidan) ----------
+const WIND = { value: 0 };
+const CAP = 130, forest = (() => {
+  const g = new THREE.Group(), kinds = {}, D = DARAXT;
+  const leafMat = (map, sway) => { const m = new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, alphaTest: .42 }); m.onBeforeCompile = s => { s.uniforms.uT = WIND;
+    s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.3;transformed.x+=(sin(uT*1.3+ph)*position.y*.012+sin(uT*3.7+position.x*2.+position.y*1.7+ph)*.03)*${sway.toFixed(1)};transformed.z+=cos(uT*3.1+position.z*2.3+ph)*.03*${sway.toFixed(1)};\n#endif`);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); }; m.customProgramCacheKey = () => 'barg' + sway; return m; };
+  const oak = D.sprig(21, 84, 38, 30, 34, 11, 13), pop = D.sprig(22, 88, 36, 33, 24, 10, 15), sh = D.sprig(24, 80, 34, 30, 22, 8, 15), brown = D.barkTexture('#7b6650', '#54432f'), pale = D.barkTexture('#b9b49c', '#77725c', true), red = D.barkTexture('#6b4a35', '#452e20');
+  const skin = { chinor: [oak, brown, 1, [3, 4, 5]], terak: [pop, pale, .8, [1, 2]], archa: [D.needles(), red, .4, [10, 11]], tol: [D.strands(), brown, 1.7, [6, 7]], orik: [pop, red, .8, [8, 9]], buta: [sh, brown, .6, [13, 14]] };
+  for (const t in skin) { const [l, b, w, seeds] = skin[t], lm = leafMat(l, w), bm = new THREE.MeshLambertMaterial({ map: b });
+    kinds[t] = seeds.map(q => { const { bark, leaf } = D.GROW[t](q); return [...(bark ? [[bark, bm]] : []), [leaf, lm]].map(([a, m]) => { const e = new THREE.InstancedMesh(a, m, CAP); e.count = 0; e.frustumCulled = false; e.castShadow = e.receiveShadow = true; e.setColorAt(0, _c.set('#fff')); g.add(e); return e; }); }); }
+  return { g, fill(spots) {
+    for (const t in kinds) for (const v of kinds[t]) for (const e of v) e.count = 0;
+    for (const s of spots) { const v = kinds[s.t][s.v % kinds[s.t].length], i = v[0].count; if (i >= CAP) continue; _m.compose(V3(s.x, s.y, s.z), _q.setFromAxisAngle(V3(0, 1, 0), s.r), V3(s.s, s.s, s.s)); for (const e of v) { e.setMatrixAt(i, _m); e.setColorAt(i, _c.setRGB(s.c, s.c, s.c * .96)); e.count = i + 1; } }
+    for (const t in kinds) for (const v of kinds[t]) for (const e of v) { e.instanceMatrix.needsUpdate = true; e.instanceColor.needsUpdate = true; e.visible = e.count > 0; }
+  } };
+})();
+
+// ---------- Ko'cha jihozlari va binolar ----------
+function lamp(b, x, z, dir) { const M = { m: 'metal' }; b.cyl(.045, .075, 5.4, x, 0, z, '#50555a', 12, M).cyl(.13, .16, .5, x, 0, z, '#50555a', 12, M).box(1.3, .06, .08, x + dir * .6, 5.35, z, '#50555a', M).rbox(.7, .1, .24, x + dir * 1.05, 5.27, z, '#5b6167', .04, M).box(.56, .03, .17, x + dir * 1.05, 5.25, z, '#fff3dc', { m: 'lampa' }); }
+function bench(b, x, z, s) { for (let k = 0; k < 4; k++) b.box(.1, .045, 1.9, x + s * (k * .13), .45, z, '#c9a37c', { m: 'yog' }); for (let k = 0; k < 3; k++) b.box(.045, .1, 1.9, x + s * .5, .58 + k * .14, z, '#c9a37c', { m: 'yog' }); for (const q of [-.75, .75]) b.box(.5, .06, .06, x + s * .22, .39, z + q, '#3c4043', { m: 'metal' }).box(.05, .4, .06, x, 0, z + q, '#3c4043', { m: 'metal' }).box(.05, .98, .06, x + s * .47, 0, z + q, '#3c4043', { m: 'metal' }); }
+const urn = (b, x, z) => b.cyl(.2, .17, .7, x, 0, z, '#5a5f60', 14, { m: 'metal' }).cyl(.22, .22, .04, x, .7, z, '#3c4043', 14, { m: 'metal' });
+// Ko'chaga qaragan bino. o.shops - pastki qavatda do'konlar
+function bld(b, kind, side, z, w, d, n, o = {}) {
+  const f = o.face || 10.2, x = side * (f + d / 2), base = o.shops ? 3.5 : .5, H = base + n * 3, X = side * f, S = -side, m = { m: kind, vo: base, uo: o.uo || Math.floor(R() * 4) * 3 };
+  b.box(d, n * 3, w, x, base, z, o.tint || '#ffffff', m).box(d + .5, .45, w + .5, x, H, z, '#b9b2a5', { m: 'suvoq' }).box(d * .4, 2, w * .3, x + side, H, z, '#a9a294', { m: 'suvoq' });
+  if (kind !== 'shisha') for (let k = 0; k < 3; k++) b.cyl(.02, .02, 2.6, x + side * k, H, z - w * .3 + k, '#55585a', 6, { m: 'metal' });
+  if (!o.shops) b.box(d + .16, .7, w + .16, x, 0, z, '#8d8980', { m: 'gran' });
+  else {
+    b.box(d, 3.5, w, x, 0, z, '#cfc7b8', { m: 'gran' }).box(.12, 2.8, w - .8, X + S * .02, .18, z, '#ffffff', { m: 'vitrina', vo: .15, uo: Math.floor(R() * 4) * 3 }).box(.5, .18, w + .2, X + S * .18, 3.35, z, '#8f8a80', { m: 'suvoq' });
+    for (let i = 0; i <= Math.round((w - .8) / 3); i++) b.box(.26, 3.1, .22, X + S * .1, 0, z - (w - .8) / 2 + i * (w - .8) / Math.round((w - .8) / 3), '#a59d8f', { m: 'gran' });
+    const q = Math.max(1, Math.floor(w / 6)); for (let i = 0; i < q; i++) { const [t, bg, fg] = o.shops[i % o.shops.length], zz = z + (i - (q - 1) / 2) * 6; b.box(.16, .78, 4.6, X + S * .2, 2.62, zz, '#3a3c3e').sign(t, 4.4, .7, X + S * .29, 3.01, zz, side > 0 ? -Math.PI / 2 : Math.PI / 2, bg, fg); }
+  }
+  if (kind === 'panel') for (let j = 1; j < n; j++) for (let i = 0; i < Math.floor(w / 6); i++) { const zz = z - w / 2 + 4.5 + i * 6 - .02, y = base + j * 3, gl = R() < .55, c = pick(['#cfc8ba', '#b7bdb9', '#c9b79c', '#d8d3c7']);
+    b.box(1.15, .14, 2.7, X + S * .57, y + .1, zz, '#b5ae9f', { m: 'suvoq' }).box(.07, .95, 2.7, X + S * 1.12, y + .2, zz, c, { m: 'suvoq' }).box(1.1, .95, .07, X + S * .57, y + .2, zz - 1.32, c, { m: 'suvoq' }).box(1.1, .95, .07, X + S * .57, y + .2, zz + 1.32, c, { m: 'suvoq' });
+    if (gl) { b.box(.04, 1.5, 2.66, X + S * 1.1, y + 1.15, zz, '#5e6d74', { m: 'oyna' }); for (let k = -2; k <= 2; k++) b.box(.07, 1.5, .06, X + S * 1.13, y + 1.15, zz + k * .66, '#e4e1da'); b.box(1.2, .1, 2.75, X + S * .57, y + 2.65, zz, '#aaa598', { m: 'suvoq' }); }
+    else if (R() < .6) for (let k = 0; k < 5; k++) b.box(.03, .6 + R() * .3, .3, X + S * 1.18, y + .75, zz - .9 + k * .45, pick(['#d8d5cd', '#8c3b3b', '#48607c', '#b79c63', '#e6e2d8'])); }
+}
+function road(b, o) {
+  b.box(7.8, .2, CHUNK, 0, -.2, -15, o.rc || '#ffffff', { m: o.r });
+  for (const s of [-1, 1]) { b.box(.18, .32, CHUNK, s * 3.99, -.14, -15, '#c4c1ba', { m: 'gran' }).box(62, .3, CHUNK, s * 35.08, -.14, -15, o.wc || '#ffffff', { m: o.w }); }
+}
+const dash = b => { for (let i = 0; i < 5; i++) for (const x of [-LANE / 2, LANE / 2]) b.box(.13, .012, 3, x, 0, -3 - i * 6, '#d9d7cf', { m: 'suvoq' }); };
+function ariq(b, x) { b.box(.9, .06, CHUNK, x, .12, -15, '#4c5146').box(.5, .03, CHUNK, x, .165, -15, '#5e6f6a', { m: 'suv' }).box(.14, .22, CHUNK, x - .45, .1, -15, '#b4afa4', { m: 'suvoq' }).box(.14, .22, CHUNK, x + .45, .1, -15, '#b4afa4', { m: 'suvoq' }); }
+const LOT = [['KIYIMLAR', '#26364a', '#f0ece2'], ['NONVOYXONA', '#7a4a24', '#f4e6c8'], ['CHOYXONA', '#1f4a42', '#ecdfc0'], ['KITOBLAR', '#5e2028', '#efe6d6'], ['DORIXONA', '#1e5a3c', '#ffffff'], ['OSH MARKAZI', '#6b2a1c', '#f2dfba'], ['OPTIKA', '#2b2e33', '#dfe3e6'], ['GULLAR', '#3d5a36', '#f3efe2']];
+
+// Mashina: umumiy shakl, hech qaysi ishlab chiqaruvchining nusxasi emas
+const RIM = { m: 'metal' };
+function wheel(b, x, z, r, w = .2) { const s = Math.sign(x), a = { rz: Math.PI / 2 }; b.cyl(r, r, w, x, r - w / 2, z, '#1b1c1e', 26, a).cyl(r * .68, r * .68, w + .015, x, r - w / 2 - .007, z, '#8f959b', 22, { ...a, m: 'metal' }).cyl(r * .6, r * .6, w + .02, x, r - w / 2 - .01, z, '#33363a', 22, a); for (let k = 0; k < 5; k++) b.box(.02, r * .58, .06, x + s * (w / 2 + .012), r - r * .29 + Math.cos(k * 1.2566) * r * .32, z + Math.sin(k * 1.2566) * r * .32, '#aab0b5', { m: 'metal', rx: k * 1.2566 }); b.cyl(r * .13, r * .13, w + .05, x, r - w / 2 - .025, z, '#8f959b', 10, { ...a, m: 'metal' }); }
+function plate(b, z, y, ry) { b.box(.54, .13, .02, 0, y - .065, z, '#1c1e20').sign('01 A 234 BC', .52, .115, 0, y, z + Math.sign(z) * .015, ry, '#f1f1ee', '#17191b'); }
+function car(color, taxi) {
+  const b = new Builder(), P = { m: 'shine' }, G = { m: 'oyna' }, K = '#16181a';
+  b.loft([[2.13, .66, .4, .8, .1], [2.09, .76, .33, .9, .11], [1.95, .81, .28, .955, .12], [1.4, .835, .25, .975, .12], [.4, .84, .24, .955, .1], [-.8, .84, .24, .94, .1], [-1.25, .83, .25, .9, .12], [-1.8, .805, .27, .815, .14], [-2.03, .75, .31, .74, .13], [-2.12, .64, .37, .66, .1]], color, P);
+  // Salon: tik ustunlar kuzov rangida, oynalar alohida
+  const by = .93, ry = 1.44, bw = .755, rw = .575, zf = -1.02, zr = 1.5, tf = -.26, tr = .86, L = (a, c, t) => a.map((v, i) => v + (c[i] - v) * t);
+  b.loft([[tr + .1, rw - .04, ry - .06, ry - .01, .02], [tr, rw + .005, ry - .07, ry + .015, .05], [.3, rw + .015, ry - .07, ry + .03, .06], [tf, rw + .005, ry - .07, ry + .015, .05], [tf - .1, rw - .04, ry - .06, ry - .01, .02]], color, P);
+  for (const s of [-1, 1]) {
+    const A = [s * bw, by, zf], B = [s * bw, by, zr], C = [s * rw, ry - .02, tr], D = [s * rw, ry - .02, tf], F = p => s > 0 ? p : p.slice().reverse(), out = p => p.map(([x, y, z]) => [x + s * .008, y + .003, z]);
+    b.poly(F([A, D, C, B]), color, P); const at = (u, v) => L(L(A, B, u), L(D, C, u), v);
+    b.poly(F(out([at(.09, .1), at(.05, .88), at(.475, .9), at(.455, .1)])), '#20272c', G).poly(F(out([at(.5, .1), at(.52, .9), at(.93, .88), at(.86, .1)])), '#20272c', G);
+    b.box(.006, .58, .009, s * .845, .34, -.62, '#3a3d40').box(.006, .58, .009, s * .847, .34, .38, '#3a3d40').box(.006, .46, .009, s * .845, .43, 1.12, '#3a3d40').box(.014, .012, 2.1, s * .85, .55, .25, '#6a6d70');
+    for (const q of [.2, 1.02]) b.rbox(.03, .032, .17, s * .85, .79, q, color, .012, P); b.rbox(.17, .12, .1, s * .92, .93, -.72, color, .035, P);
+    for (const z of [-1.32, 1.3]) { b.cyl(.375, .375, .05, s * .822, .3, z, '#0e0f10', 26, { rz: Math.PI / 2 }); wheel(b, s * .755, z, .315); }
+    b.rbox(.4, .135, .16, s * .55, .635, -2.02, '#dfe5e8', .045, { m: 'oyna', ry: s * -.3 }).rbox(.1, .08, .17, s * .5, .66, -2.045, '#fff6e0', .03, { m: 'lampa', ry: s * -.3 }).rbox(.17, .07, .06, s * .6, .37, -2.03, '#c9ced1', .02, { m: 'oyna', ry: s * -.35 });
+    b.rbox(.4, .17, .16, s * .57, .7, 2.055, '#7d1512', .045, { m: 'oyna', ry: s * .3 }).rbox(.12, .06, .165, s * .5, .73, 2.075, '#d8d2ca', .02, { m: 'oyna', ry: s * .3 });
+  }
+  const scr = (z0, z1, d) => { const p = [[-bw * .93, by + .03, z0], [bw * .93, by + .03, z0], [rw * .95, ry - .03, z1], [-rw * .95, ry - .03, z1]].map(([x, y, z]) => [x, y + .006, z + d * .012]); b.poly([[-bw, by, z0], [bw, by, z0], [rw, ry - .01, z1], [-rw, ry - .01, z1]][d > 0 ? 'slice' : 'reverse'](), color, P).poly(d > 0 ? p : p.reverse(), '#20272c', G); };
+  scr(zr, tr, 1); scr(zf, tf, -1);
+  b.rbox(.98, .11, .06, 0, .5, -2.1, K, .03).rbox(.6, .05, .05, 0, .655, -2.105, K, .02).box(1.3, .1, .05, 0, .33, -2.06, '#222427').box(1.36, .12, .05, 0, .32, 2.08, '#222427').cyl(.028, .028, .12, .48, .27, 2.1, '#777c80', 10, { rx: 1.57, m: 'metal' }); plate(b, 2.15, .63, 0); plate(b, -2.15, .43, Math.PI);
+  if (taxi) { b.rbox(.62, .2, .2, 0, 1.47, .2, '#e8b93a', .04, { m: 'lampa' }).sign('TAKSI', .52, .15, 0, 1.57, .31, 0, '#e8b93a', '#1c1c1e'); for (const s of [-1, 1]) for (let k = 0; k < 14; k++) b.box(.008, .06, .1, s * .85, k % 2 ? .62 : .68, -.6 + k * .1, '#1c1c1e'); }
+  return b.done(1);
+}
+// Kichik mikrofurgon
+function van(color) {
+  const b = new Builder(), P = { m: 'shine' }, G = { m: 'oyna' }, K = '#16181a';
+  b.loft([[1.78, .62, .36, 1.5, .12], [1.74, .7, .3, 1.7, .16], [1.55, .73, .27, 1.78, .17], [0, .735, .26, 1.8, .17], [-.75, .73, .26, 1.76, .17], [-1.12, .725, .27, 1.5, .17], [-1.42, .72, .28, 1.12, .16], [-1.68, .7, .3, .92, .13], [-1.78, .62, .36, .8, .1]], color, P);
+  for (const s of [-1, 1]) {
+    for (const [z0, z1, t] of [[-.95, -.3, .2], [-.2, .62, 0], [.72, 1.52, 0]]) b.poly((s > 0 ? q => q : q => q.reverse())([[s * .745, 1.06, z0], [s * .742, 1.5, z0 + t], [s * .742, 1.5, z1], [s * .745, 1.06, z1]]), '#20272c', G);
+    for (const z of [-.25, .67]) b.box(.012, 1.15, .014, s * .738, .38, z, K); b.box(.02, .03, 1.5, s * .742, .98, .75, '#5e6163'); b.rbox(.03, .035, .16, s * .75, .88, -.05, K, .012); b.rbox(.15, .17, .08, s * .84, 1.05, -.98, K, .03);
+    for (const z of [-1.08, 1.12]) { b.cyl(.33, .33, .05, s * .715, .27, z, '#0e0f10', 24, { rz: Math.PI / 2 }); wheel(b, s * .655, z, .275, .17); }
+    b.rbox(.2, .17, .06, s * .5, .64, -1.755, '#e8ecee', .03, G).rbox(.1, .3, .05, s * .6, .78, 1.77, '#8e1512', .02, G);
+  }
+  b.poly([[.62, 1.02, -1.52], [-.62, 1.02, -1.52], [-.56, 1.56, -1.06], [.56, 1.56, -1.06]].map(p => [p[0], p[1] + .02, p[2] - .035]), '#20272c', G).poly([[-.54, 1.04, 1.765], [.54, 1.04, 1.765], [.5, 1.5, 1.79], [-.5, 1.5, 1.79]], '#20272c', G);
+  b.rbox(1.42, .15, .1, 0, .3, -1.74, '#2a2c2e', .04).rbox(1.42, .15, .1, 0, .3, 1.74, '#2a2c2e', .04).box(.6, .06, .03, 0, .66, -1.79, K); plate(b, 1.81, .62, 0); plate(b, -1.81, .4, Math.PI); return b.done(1);
+}
+function bus(c1, c2, num) {
+  const b = new Builder(), P = { m: 'shine' }, G = { m: 'oyna' };
+  b.loft([[5.5, .9, .36, 2.66, .14], [5.42, .99, .32, 2.8, .16], [5, 1.01, .3, 2.86, .16], [-5, 1.01, .3, 2.86, .16], [-5.42, .99, .32, 2.8, .16], [-5.5, .9, .36, 2.66, .14]], c1, P);
+  for (const s of [-1, 1]) {
+    b.box(.012, 1.1, 10.3, s * 1.006, 1.3, 0, '#1c2226', G).box(.016, .2, 10.4, s * 1.004, .95, 0, c2); for (let i = 0; i < 9; i++) b.box(.02, 1.1, .05, s * 1.008, 1.3, -4.6 + i * 1.15, '#101214');
+    for (const z of [-3.7, 3.4]) { b.cyl(.56, .56, .05, s * .99, .47, z, '#0e0f10', 26, { rz: Math.PI / 2 }); wheel(b, s * .9, z, .49, .26); } b.rbox(.12, .32, .05, s * .85, .75, 5.49, '#8e1512', .02, G).rbox(.24, .16, .05, s * .76, .66, -5.49, '#e8ecee', .03, G);
+  }
+  b.rbox(1.62, 1.1, .05, 0, 1.4, 5.47, '#1c2226', .05, G).rbox(1.74, 1.4, .05, 0, 1.08, -5.47, '#1c2226', .05, G).rbox(1.9, .26, .14, 0, .3, 5.45, '#2a2c2e', .04).rbox(1.9, .26, .14, 0, .3, -5.45, '#2a2c2e', .04); for (const z of [-2.6, 2.4]) b.rbox(1.4, .15, 1.7, 0, 2.8, z, '#c9c8c2', .05);
+  b.box(1.5, .3, .04, 0, 2.5, 5.47, '#101214').sign(num, 1.44, .27, 0, 2.65, 5.5, 0, '#101214', '#e9a83c'); plate(b, 5.52, .86, 0); return b.done(1);
+}
+function stall(name, bg) {
+  const b = new Builder(), W = { m: 'yog' }; b.box(2, .9, 11, 0, 0, 0, '#cdb08c', W).box(2.06, .06, 11.06, 0, .9, 0, '#d9d2c4', { m: 'gran' }).rbox(2.1, .32, 11.1, 0, 2.58, 0, bg, .05);
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) b.box(.08, 1.7, .08, s * .94, .92, -5.35 + i * 2.14, '#4b4238', W); b.box(1.6, 1.62, .04, 0, .96, 0, '#8b7a60', W);
+  for (let i = 0; i < 20; i++) for (const s of [-1, 1]) b.cyl(.1, .08, .3 + R() * .25, s * .6, .96, -4.9 + i * .52, pick(['#8e4a26', '#b98a3e', '#49603a', '#7a2f2c', '#c9c0ac']), 10); b.box(1.8, 1.6, .05, 0, .95, 5.4, '#6d5a42', W).sign(name, 1.9, .3, 0, 2.74, 5.57, 0, bg, '#f1e7d2').box(1.5, .1, 10.4, 0, 2.5, 0, '#fff0d2', { m: 'lampa' }); return b.done(1);
+}
+// ---------- Savdo markazi ichi ----------
+function mall(v) {
+  const b = new Builder(); b.box(16.6, .2, CHUNK, 0, -.2, -15, '#ffffff', { m: 'zal' }); for (const x of [-LANE / 2, LANE / 2]) b.box(.07, .01, CHUNK, x, 0, -15, '#8a7a62', { m: 'metal' });
+  for (const s of [-1, 1]) {
+    b.box(.4, 8.6, CHUNK, s * 8.4, 0, -15, '#f0ece4', { m: 'suvoq' }).box(.1, 2.9, 28.8, s * 8.14, .12, -15, '#ffffff', { m: 'vitrina', vo: .1, uo: v * 3 }).box(.08, 2.5, 28.8, s * 8.14, 5, -15, '#d8d3cb', { m: 'vitrina', vo: 5, uo: v * 3 + 6 });
+    for (let i = 0; i < 3; i++) { const [t, bg, fg] = LOT[(i * 2 + v * 3 + (s > 0 ? 1 : 0)) % 8], z = -5 - i * 10; b.box(.14, .72, 5, s * 8.06, 3.2, z, '#2f3133').sign(t, 4.8, .64, s * 7.98, 3.56, z, s > 0 ? -Math.PI / 2 : Math.PI / 2, bg, fg).rbox(.7, 8.4, .7, s * 7.6, 0, -i * 10, '#e6e1d8', .08, { m: 'suvoq' }); }
+    b.box(1.9, .34, CHUNK, s * 7.35, 4.2, -15, '#eeeae2', { m: 'suvoq' }).box(.03, .95, CHUNK, s * 6.42, 4.55, -15, '#9fb0b2', { m: 'oyna' }).box(.07, .05, CHUNK, s * 6.42, 5.5, -15, '#a5a9ab', { m: 'metal' });
+    for (let i = 0; i < 2; i++) { b.cyl(.34, .28, .62, s * 6.3, 0, -9 - i * 14, '#6d6a64', 20, { m: 'suvoq' }); b.spots.push({ t: 'buta', x: s * 6.3, y: .45, z: -9 - i * 14, s: .55, r: i, v: i, c: .75 }); }
+  }
+  b.box(16.6, .3, CHUNK, 0, 8.6, -15, '#f4f1ea', { m: 'suvoq' }); for (let i = 0; i < 5; i++) { b.box(11, .1, .28, 0, 8.5, -3 - i * 6, '#fffaf0', { m: 'lampa' }).box(16.4, .3, .35, 0, 8.3, -6 - i * 6, '#cfc8ba', { m: 'suvoq' }); for (const x of [-4.6, 4.6]) b.box(.28, .1, 5.4, x, 8.5, -3 - i * 6, '#fffaf0', { m: 'lampa' }); }
+  if (v === 1) for (let i = 0; i < 9; i++) b.cyl(.012, .012, .9, -4 + i, 7.7 - (i % 3) * .2, -15, '#8a7a62', 6, { m: 'metal' }).ball(.16, -4 + i, 7.6 - (i % 3) * .2, -15, '#fff0d0', { m: 'lampa' });
+  if (v === 2) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = -5 - i * 6.5; b.cyl(.42, .42, .04, s * 5.6, .74, z, '#c9ad86', 20, { m: 'yog' }).cyl(.03, .05, .74, s * 5.6, 0, z, '#55595c', 10, { m: 'metal' }); for (const q of [-.7, .7]) b.box(.4, .05, .4, s * 5.6, .45, z + q, '#7d6347', { m: 'yog' }).box(.4, .42, .04, s * 5.6, .5, z + q * 1.28, '#7d6347', { m: 'yog' }).cyl(.02, .02, .45, s * 5.6, 0, z + q, '#55595c', 8, { m: 'metal' }); }
+  return b.done();
+}
+
+// ---------- Odamlar ----------
+const OUTFITS = [
+  { id: 'jaket', name: 'Oddiy kiyim', price: 0, yigit: ['m06'], qiz: ['f07'] }, { id: 'sport', name: 'Sport kostyum', price: 400, yigit: ['m10'], qiz: ['s02'] },
+  { id: 'futbol', name: 'Yozgi kiyim', price: 700, yigit: ['s04'], qiz: ['f01'] }, { id: 'hudi', name: 'Hudi va charm kurtka', price: 1000, yigit: ['m20'], qiz: ['f04'] },
+  { id: 'puffer', name: 'Kamzul', price: 1400, yigit: ['m07'], qiz: ['f05'] }, { id: 'atlas', name: 'Adras ko‘ylak', price: 2000, yigit: ['m06', 'adras'], qiz: ['f01', 'adras'] },
+  { id: 'chopon', name: 'Beqasam kamzul', price: 3000, yigit: ['m07', 'beqasam', 1], qiz: ['f05', 'beqasam', 1] }, { id: 'oltin', name: 'Oltin zar kamzul', price: -1, yigit: ['m07', 'zar', 1], qiz: ['f05', 'zar', 1] },
+];
+let ANIM = {}; track0(fetch('m/anim.json').then(r => r.json()).then(j => { ANIM = j; }));
+const GL = new THREE.GLTFLoader(), bodies = {};
+const skin = o => { const m = new THREE.MeshStandardMaterial(o); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+ float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.34,.13,.07)*(.18+rim*.75)*step(.25,diffuseColor.r);`); }; return m; };
+function body(id, own) {
+  const key = own ? id + '_y' : id; return bodies[key] || (bodies[key] = src(`m/${id}.json`, id).then(q => typeof q === 'string' ? fetch(q).then(r => r.json()) : q).then(j => GL.parseAsync(Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer, '')).then(async ({ scene }) => {
+    const got = [], t = (n, s = true) => { const q = new THREE.Texture(); got.push(picture(`m/${id}_${n}.webp`, id).then(i => { q.image = i; q.needsUpdate = true; }, () => {})); q.flipY = false; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.anisotropy = 8; if (s) q.colorSpace = THREE.SRGBColorSpace; return q; }, NM = { normalScale: new THREE.Vector2(.9, .9) };
+    const bones = {}, mats = {}; scene.traverse(o => { if (o.name.startsWith('Bip01')) { bones[o.name] = o; o.rest = o.quaternion.clone(); o.p0 = o.position.clone(); } if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; const k = o.material.name;
+      o.material = mats[k] = mats[k] || (k === 'head' ? skin({ map: t('h'), normalMap: t('hn', false), roughness: .56, ...NM }) : k === 'opacity' ? new THREE.MeshStandardMaterial({ map: t('o'), alphaTest: .38, roughness: .7, side: THREE.DoubleSide }) : k === 'equipment' ? new THREE.MeshStandardMaterial({ map: t('e'), roughness: .6 }) : new THREE.MeshStandardMaterial({ map: t('b'), normalMap: t('bn', false), roughness: .86, ...NM })); });
+    scene.rotation.y = Math.PI; await Promise.all(got); return { id, scene, bones, mats, base: mats.body.map, skins: {} };
+  }));
+}
+// Do'ppi
+function doppi() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#15161b'; x.fillRect(0, 0, 512, 128); x.strokeStyle = '#d8d3c6'; x.lineCap = 'round';
+  for (let i = 0; i < 4; i++) { const a = i * 128 + 64; x.lineWidth = 5; x.beginPath(); x.moveTo(a - 24, 96); x.bezierCurveTo(a - 40, 40, a + 10, 14, a + 26, 34); x.bezierCurveTo(a + 34, 60, a - 2, 60, a + 2, 42); x.stroke(); x.lineWidth = 2.5; for (let k = 0; k < 5; k++) { x.beginPath(); x.moveTo(a - 20 + k * 6, 92 - k * 9); x.lineTo(a - 8 + k * 6, 84 - k * 7); x.stroke(); } } x.lineWidth = 3; for (let i = 0; i < 32; i++) { x.beginPath(); x.arc(i * 16 + 8, 120, 7, Math.PI, 0); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ map: t, roughness: .95 });
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(.088, .102, .075, 28, 1, true), m), e = new THREE.Mesh(new THREE.CylinderGeometry(.004, .088, .022, 4, 1), new THREE.MeshStandardMaterial({ color: '#15161b', roughness: .95 })); s.castShadow = e.castShadow = true; e.scale.set(1, 1, 1); e.geometry = new THREE.CylinderGeometry(.01, .088, .02, 28); e.position.y = .047; g.add(s, e); return g;
+}
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), ax = V3(0, 0, 1);
+let frameDt = .016;
+function person(type) {
+  const g = new THREE.Group(), guard = type === 'guard'; let cur = null, want = 0, cap = null;
+  const show = async (id, skin, hat, own) => {
+    const n = ++want, b = await body(id, own); const sk = skin ? b.skins[skin] || (b.skins[skin] = await picture(`m/${id}_${skin}.webp`, id).then(i => { const q = new THREE.Texture(i); q.needsUpdate = true; q.flipY = false; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.anisotropy = 8; q.colorSpace = THREE.SRGBColorSpace; return q; })) : b.base; if (n !== want) return; if (cur && cur !== b) g.remove(cur.scene); cur = b; g.add(b.scene); b.fresh = 1;
+    b.mats.body.map = sk;
+    if (cap && cap.parent) cap.parent.remove(cap); if (hat) { cap = cap || doppi(); const h = b.bones.Bip01_Head; h.add(cap); cap.rotation.set(0, 0, -Math.PI / 2 + .1); cap.position.set(id[0] === 'f' ? .178 : .172, id[0] === 'f' ? -.012 : -.006, 0); }
+  };
+  if (guard) track0(show('guard'));
+  // Harakatni kadrlar orasidan olib, oldingi holatdan silliq o'tkazadi
+  const play = (clip, u, k, over) => {
+    const c = ANIM[clip]; if (!c || !cur) return; const f = ((u % 1) + 1) % 1 * (c.n - 1), i = Math.floor(f), t = f - i, B = cur.bones;
+    for (const n in c.q) { const b = B[n], q = c.q[n]; if (!b) continue; if (over && over[n]) { b.quaternion.slerp(over[n](b), k); continue; } if (q.length === 4) qa.fromArray(q); else { qa.fromArray(q, i * 4); qb.fromArray(q, Math.min(i + 1, c.n - 1) * 4); qa.slerp(qb, t); } b.quaternion.slerp(qa, k); }
+    if (over) for (const n in over) if (!c.q[n] && B[n]) B[n].quaternion.slerp(over[n](B[n]), k);
+    const p = B.Bip01.position, a = i * 3, z = Math.min(i + 1, c.n - 1) * 3, Y = c.p[a + 1] + (c.p[z + 1] - c.p[a + 1]) * t; p.x += (0 - p.x) * k; p.y += (Y - p.y) * k; p.z += (0 - p.z) * k;
+  };
+  const rest = b => b.rest, REST = { Bip01_L_Calf: rest, Bip01_R_Calf: rest }, ARMS = { Bip01_L_UpperArm: rest, Bip01_R_UpperArm: rest, Bip01_L_Forearm: rest, Bip01_R_Forearm: rest, Bip01_L_Clavicle: rest, Bip01_R_Clavicle: rest };
+  const F = type === 'qiz';
+  return { g, show, wear(o) { const [id, skin, hat] = o[type]; return show(id, skin, hat); },
+    pose(mode, t) {
+      if (!cur) return; const k = cur.fresh ? 1 : 1 - Math.exp(-frameDt * 16), s = cur.scene, u = t / 6.2832; cur.fresh = 0; let rx = 0, y = 0, ry = 0, z = 0;
+      if (mode === 'run') play(guard ? 'runG' : F ? 'runF' : 'run', u, Math.max(k, .5)); else if (mode === 'jump') { play(F ? 'runF' : 'run', .3, k, null); rx = .06; }
+      else if (mode === 'slide') { play('sit', 0, k * 1.3 > 1 ? 1 : k * 1.3, REST); rx = -.62; y = -.36; z = -.1; } else if (mode === 'surf') { play(F ? 'idleF' : 'idle', t * .04, k, ARMS); ry = -.8; rx = 0; y = Math.sin(t * .4) * .02; }
+      else if (mode === 'walk') play(F ? 'walkF' : 'walk', u, Math.max(k, .5)); else if (mode === 'trip') { play(F ? 'runF' : 'run', u, .6); rx = .3; } else if (mode === 'fall') { play('crouch', 0, k); } else if (mode === 'grab') play('angry', t * .02, k); else play(F ? 'idleF' : 'idle', t / 8, k);
+      if (!guard || mode === 'grab') { // mimika
+        const B = cur.bones, T = performance.now() / 1000 + (guard ? 1.7 : 0), bl = Math.max(0, 1 - Math.abs((T % 3.7) - .12) / .11), sm = mode === 'idle' && !guard ? .75 + .25 * Math.sin(T * .6) : 0;
+        for (const q of ['R', 'L']) { const a = B[`Bip01_${q}EyeBlinkTop`], z = B[`Bip01_${q}EyeBlinkBottom`], m = B[`Bip01_${q}MouthCorner`], c = B[`Bip01_${q}Cheek`]; if (a && z) a.position.lerpVectors(a.p0, z.p0, bl * .92); if (m) { m.position.copy(m.p0); m.position.x += sm * .0042; m.position.y -= sm * .0022; m.position.z += (q === 'L' ? 1 : -1) * sm * .0034; } if (c) { c.position.copy(c.p0); c.position.x += sm * .0018; } }
+      }
+      s.rotation.x += (-rx * -1 * 1 - s.rotation.x) * k; s.position.y += (y - s.position.y) * k; s.position.z += (z - s.position.z) * k; s.rotation.y += (Math.PI + ry - s.rotation.y) * k;
+    } };
+}

@@ -1,0 +1,365 @@
+// O'yin mantig'i: yugurish, to'siqlar, qo'riqchi, tangalar, pasport, kunlik vazifalar, do'kon
+(async () => {
+const $ = id => document.getElementById(id), KEY = 'tutolmaysan1';
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const fmt = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
+let S = { coins: 0, best: 0, own: ['jaket'], fit: 'jaket', who: 'yigit', stamps: {}, streak: 0, last: 0, day: '', prog: [0, 0, 0], paid: [0, 0, 0], mute: false, runs: 0, up: {}, soft: false, from: 0 };
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+// ---------- Kunlik vazifalar ----------
+const KINDS = [
+  ['coins', n => `${n} ta tanga yig‘ing`, [120, 200, 300]], ['dist', n => `Bir yugurishda ${n} metr yuguring`, [600, 900, 1300]],
+  ['jumps', n => `${n} marta sakrang`, [30, 45, 60]], ['slides', n => `${n} marta tagidan sirpaning`, [12, 18, 25]],
+  ['roof', n => `Avtobus yoki peshtaxta ustida ${n} metr yuguring`, [60, 100, 160]], ['power', n => `${n} ta kuch oling`, [3, 5, 7]],
+];
+let tasks = [];
+function daily() {
+  if (S.day !== today()) { S.day = today(); S.prog = [0, 0, 0]; S.paid = [0, 0, 0]; if (S.last && dayNo() - S.last > 1) S.streak = 0; save(); }
+  const d = dayNo(); tasks = [0, 1, 2].map(i => { const k = KINDS[(d + i * 2 + (i === 2 ? d % 2 : 0)) % 6], n = k[2][(d + i) % 3]; return { k: k[0], n, text: k[1](n), pay: 60 + i * 30 }; });
+  if (tasks[2].k === tasks[0].k) { const k = KINDS[(d + 1) % 6]; tasks[2] = { k: k[0], n: k[2][0], text: k[1](k[2][0]), pay: 120 }; }
+}
+function track(k, v, max) {
+  tasks.forEach((t, i) => {
+    if (t.k !== k || S.paid[i]) return;
+    S.prog[i] = max ? Math.max(S.prog[i], v) : S.prog[i] + v;
+    if (S.prog[i] >= t.n) {
+      S.prog[i] = t.n; S.paid[i] = 1; S.coins += t.pay; toast(`Vazifa bajarildi: +${t.pay}`); sfx('win');
+      if (S.paid.every(Boolean) && S.last !== dayNo()) { S.streak++; S.last = dayNo(); const p = 100 + Math.min(S.streak, 7) * 50; S.coins += p; setTimeout(() => toast(`${S.streak}-kun ketma-ket! +${p}`), 1700); }
+      save();
+    }
+  });
+}
+const cnt = z => z.pl.filter((p, i) => S.stamps[z.id + i]).length, pages = () => ZONES.filter(z => cnt(z) >= 3).length;
+daily();
+
+// ---------- Ovoz ----------
+let AC, out, nextBeat = 0, beat = 0;
+function audio() { if (AC || S.mute) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); out = AC.createGain(); out.gain.value = .5; out.connect(AC.destination); nextBeat = AC.currentTime + .1; } catch (e) { AC = null; } }
+function tone(f, t, d, v, type = 'sine', f2) { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d); }
+let coinN = 0, coinT = 0;
+function sfx(k) {
+  if (!AC || S.mute) return; const t = AC.currentTime;
+  if (k === 'coin') { coinN = t - coinT < .5 ? Math.min(coinN + 1, 10) : 0; coinT = t; tone(720 * Math.pow(1.06, coinN), t, .13, .16, 'triangle'); tone(1440 * Math.pow(1.06, coinN), t + .03, .12, .08); }
+  if (k === 'jump') tone(260, t, .2, .2, 'triangle', 620); if (k === 'slide') tone(420, t, .22, .16, 'sawtooth', 120);
+  if (k === 'hit') { tone(150, t, .3, .5, 'square', 50); } if (k === 'whistle') { for (const q of [0, .16]) { tone(2300, t + q, .14, .14, 'square', 2500); } }
+  if (k === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .08, .22, .2, 'triangle'));
+}
+// Doira usuli va torli kuy
+const MEL = [293, 0, 349, 392, 440, 0, 392, 349, 330, 0, 293, 330, 349, 330, 293, 0, 440, 0, 466, 440, 392, 0, 440, 392, 349, 392, 349, 330, 293, 0, 0, 0];
+function music() {
+  if (!AC || S.mute || (mode !== 'run' && mode !== 'menu')) { if (AC) nextBeat = AC.currentTime + .1; return; }
+  const dt = mode === 'run' ? .15 - Math.min(.03, (speed - 11) * .002) : .19;
+  while (nextBeat < AC.currentTime + .15) {
+    const i = beat % 16, t = nextBeat;
+    if ([0, 6, 8].includes(i)) tone(105, t, .22, .42, 'sine', 62); if ([3, 4, 11, 12, 14].includes(i)) tone(430, t, .05, .1, 'square', 210);
+    if (i % 8 === 0) tone([73, 73, 87, 98][(beat >> 4) % 4], t, .4, .22, 'triangle');
+    const m = MEL[beat % 32]; if (m) { tone(m * 2, t, .24, .055, 'sawtooth'); tone(m, t, .28, .07, 'triangle'); }
+    beat++; nextBeat += dt;
+  }
+}
+
+// ---------- Sahna ----------
+const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const DPR = devicePixelRatio || 1, top = () => S.soft ? Math.min(DPR, 1.6) : Math.min(DPR, 3); let ratio = top(); renderer.setPixelRatio(ratio);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .25, 900); scene.fog = new THREE.Fog('#c8d5dd', 70, 330);
+const hemi = new THREE.HemisphereLight('#fff', '#ccc', 1.6), sun = new THREE.DirectionalLight('#fff', 2.4); scene.add(hemi, sun, sun.target);
+sun.position.set(-13, 21, 6); sun.target.position.set(0, 0, -9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .035; sun.shadow.radius = 2.5;
+Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 30, bottom: -13, near: 1, far: 60 });
+const sky = new THREE.Mesh(new THREE.SphereGeometry(800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() } },
+  vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec3 d;uniform vec3 a;uniform vec3 b;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+  float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  float fb(vec2 p){float v=0.,w=.5;for(int i=0;i<6;i++){v+=w*n2(p);p=p*2.03+vec2(1.7,9.2);w*=.5;}return v;}
+  void main(){vec3 n=normalize(d);vec3 c=mix(b,a,pow(smoothstep(-.02,.75,n.y),.62));
+  if(n.y>.02){vec2 p=n.xz/(n.y+.18)*1.15;float f=fb(p+fb(p*.8)*.6),k=smoothstep(.55,.86,f)*smoothstep(.03,.3,n.y),sh=smoothstep(.45,.9,fb(p+vec2(.12,-.08)));c=mix(c,mix(vec3(1.02),b*.82,sh*.75),k*.8);}
+  gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }` })); sky.renderOrder = -2; scene.add(sky);
+const skyline = (() => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#fff'; let p = 0, i = 3;
+  while (p < 1024) { i = (i * 73 + 41) % 211; const w = 16 + i % 34, h = 28 + (i * 7) % 90; x.fillRect(p, 256 - h, w, h); if (i % 5 === 0) { x.beginPath(); x.arc(p + w / 2, 256 - h, w / 2, Math.PI, 0); x.fill(); } p += w + i % 7; }
+  x.beginPath(); x.moveTo(660, 256); x.lineTo(676, 60); x.lineTo(679, 4); x.lineTo(682, 60); x.lineTo(698, 256); x.fill(); x.fillRect(666, 86, 26, 12);
+  const t = new THREE.CanvasTexture(c), m = new THREE.Mesh(new THREE.PlaneGeometry(460, 46), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false })); m.position.set(0, 40, -215); m.renderOrder = -1; m.frustumCulled = false; scene.add(m); return m;
+})();
+function size() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 64 : 50; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+
+const env = {}, C = v => new THREE.Color(v);
+for (const z of [...ZONES, { env: MALLENV }]) for (const k of ['top', 'bot', 'sun', 'hs', 'hg', 'sil']) z.env[k] = C(z.env[k]);
+for (const k in ZONES[0].env) env[k] = ZONES[0].env[k].clone ? ZONES[0].env[k].clone() : ZONES[0].env[k];
+function light(z, f) {
+  for (const k in env) if (env[k].isColor) env[k].lerp(z.env[k], f); else env[k] += (z.env[k] - env[k]) * f;
+  sky.material.uniforms.a.value.copy(env.top); sky.material.uniforms.b.value.copy(env.bot); scene.fog.color.copy(env.bot);
+  sun.color.copy(env.sun); sun.intensity = env.si; hemi.color.copy(env.hs); hemi.groundColor.copy(env.hg); hemi.intensity = env.hi; skyline.material.color.copy(env.sil); skyline.visible = false; for (const [m, k] of NIGHT) m.emissiveIntensity = (m.userData.e0 ??= m.emissiveIntensity) + env.lm * k; renderer.toneMappingExposure = env.ex; scene.environment = ENVS[z.id === 'mall' ? 1 : z.env.lm > .3 ? 2 : 0];
+}
+
+// Qahramonlar
+const heroes = { yigit: person('yigit'), qiz: person('qiz') }, guard = person('guard'); let hero;
+for (const k in heroes) scene.add(heroes[k].g); scene.add(guard.g);
+function dress(id = S.fit) { for (const k in heroes) heroes[k].g.visible = k === S.who; hero = heroes[S.who]; return hero.wear(OUTFITS.find(o => o.id === id) || OUTFITS[0]); }
+await Promise.all([dress(), ...waits]);
+const shield = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 14), new THREE.MeshBasicMaterial({ color: '#5fe0b0', transparent: true, opacity: .28, depthWrite: false })); shield.visible = false; scene.add(shield);
+
+// Shisha va lak uchun haqiqiy osmon va zal akslari
+const ENVS = []; { const pm = new THREE.PMREMGenerator(renderer); await Promise.all(['kun', 'zal_env', 'oqshom'].map((n, i) => picture(`t/${n}.webp`, 't').then(im => { const t = new THREE.Texture(im); t.needsUpdate = true; t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; ENVS[i] = pm.fromEquirectangular(t).texture; }))); }
+scene.add(city); await buildCity(await fetch('city.json').then(r => r.json()));
+// Tangalar
+const NC = 260, coinMesh = (() => { const b = new THREE.CylinderGeometry(.34, .34, .1, 32); b.rotateX(Math.PI / 2); return new THREE.InstancedMesh(b, new THREE.MeshStandardMaterial({ color: '#d9a43a', emissive: '#7a4d0a', emissiveIntensity: .45, metalness: .6, roughness: .3 }), NC); })();
+const coinIn = new THREE.InstancedMesh((() => { const b = new THREE.BoxGeometry(.2, .2, .12); b.rotateZ(Math.PI / 4); return b; })(), new THREE.MeshStandardMaterial({ color: '#f0cf7a', emissive: '#7a4d0a', emissiveIntensity: .4, metalness: .5, roughness: .32 }), NC);
+coinMesh.frustumCulled = coinIn.frustumCulled = false; city.add(coinMesh, coinIn);
+// Uchqunlar
+const NP = 160, sparks = []; let dust = 0; const spark = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.028, 1), new THREE.MeshBasicMaterial(), NP); spark.frustumCulled = false; spark.count = 0; spark.setColorAt(0, new THREE.Color('#fff')); scene.add(spark);
+function burst(x, y, c, n, sl = 1) { for (let i = 0; i < n && sparks.length < NP; i++) sparks.push({ x: x + (Math.random() - .5) * .4, y, s: dist, vx: (Math.random() - .5) * 5 * sl, vy: (1 + Math.random() * 4) * sl, vz: Math.random() * 3 * sl, t: .45, c: new THREE.Color(c) }); }
+function sparkStep(dt) { for (let i = sparks.length; i--;) { const p = sparks[i]; if ((p.t -= dt) <= 0) { sparks.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 9 * dt; p.s += p.vz * dt + (mode === 'run' ? speed * .8 * dt : 0); } }
+// Uchar gilam
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.3, 10, 16), new THREE.MeshStandardMaterial({ map: rugTex(), side: THREE.DoubleSide, roughness: .8 })); rug.geometry.rotateX(-Math.PI / 2); rug.castShadow = true; rug.visible = false; scene.add(rug);
+const rugBase = rug.geometry.attributes.position.array.slice();
+// Buyumlar: muhr va kuchlar
+const itemMk = {
+  muhr: (() => { const b = new Builder(); b.cyl(.62, .62, .12, 0, -.06, 0, '#d8344a', 24, { rx: Math.PI / 2 }).add(new THREE.TorusGeometry(.62, .07, 8, 24), 0, 0, 0, '#ffe08a', { glow: 1 }); for (const s of [-1, 1]) b.sign('MUHR', .95, .3, 0, 0, s * .08, s > 0 ? 0 : Math.PI, '#d8344a', '#fff6e3'); return b.done(1); })(),
+  magnit: (() => { const b = new Builder(); b.add(new THREE.TorusGeometry(.32, .13, 8, 14, Math.PI), 0, .08, 0, '#e23d4a').box(.26, .32, .26, -.32, -.25, 0, '#e23d4a').box(.26, .32, .26, .32, -.25, 0, '#e23d4a').box(.27, .16, .27, -.32, -.4, 0, '#fff').box(.27, .16, .27, .32, -.4, 0, '#fff'); return b.done(1); })(),
+  choy: (() => { const b = new Builder(); b.ball(.38, 0, -.05, 0, '#1f6fb5', { sy: .85 }).cyl(.13, .2, .12, 0, .22, 0, '#fff', 10).ball(.08, 0, .4, 0, '#ffd23a').cyl(.05, .09, .4, .42, -.1, 0, '#1f6fb5', 6, { rz: -.8 }).add(new THREE.TorusGeometry(.18, .045, 6, 12), -.42, 0, 0, '#fff'); for (let i = 0; i < 5; i++) b.ball(.07, Math.sin(i * 1.26) * .36, 0, Math.cos(i * 1.26) * .36, '#fff'); return b.done(1); })(),
+  zumrad: (() => { const b = new Builder(); b.add(new THREE.OctahedronGeometry(.46), 0, 0, 0, '#19c37d', { sy: 1.25, m: 'shine' }).add(new THREE.OctahedronGeometry(.3), 0, 0, 0, '#9dffd2', { sy: 1.3, glow: 1, sx: .6 }); return b.done(1); })(),
+  ikki: (() => { const b = new Builder(); b.add(new THREE.OctahedronGeometry(.6), 0, 0, 0, '#7a3fd0', { sz: .5 }); for (const s of [-1, 1]) b.sign('X2', .62, .3, 0, 0, s * .32, s > 0 ? 0 : Math.PI, '#7a3fd0', '#ffe08a'); return b.done(1); })(),
+};
+const PW = { magnit: ['Magnit', 9, 2, 'Tangalarni o‘ziga tortadi'], choy: ['Ko‘k choy', 12, 2.5, 'Bitta to‘qnashuvdan asraydi'], ikki: ['Ikki barobar', 12, 2.5, 'Tanga va ochko ikki karra'], gilam: ['Uchar gilam', 5, 1, 'Tanga to‘lsa, to‘siqlar ustidan uchasiz'] };
+const LV = [200, 450, 900, 1600, 2600], lvl = k => Math.min(5, S.up[k] || 0), dur = k => PW[k][1] + PW[k][2] * lvl(k), FULL = 50, FLY = 3.9;
+
+// ---------- Holat ----------
+let mode = 'menu', dist = 0, speed = 0, lane = 1, px = 0, py = 0, vy = 0, slide = 0, from = 1, time = 0, phase = 0, grounded = true;
+let danger = 0, gz = 9, safe = 0, trip = 0, got = 0, bonus = 0, revived = false, power = {}, newStamps = [], beaten = false, dieT = 0, roofM = 0, meter = 0;
+let S0 = 0, done = {}, obs = [], coins = [], items = [], nextRow = 0, busy = [0, 0, 0], sinceItem = 0, zoneNow = ZONES[0], startT = 0;
+const LX = l => (l - 1) * LANE;
+
+function clearWorld() { for (const a of [obs, items]) for (const o of a) city.remove(o.m); obs = []; items = []; coins = []; done = {}; nextRow = 48; busy = [0, 0, 0]; sinceItem = 0; }
+function put(mk, s, x = 0) { const m = mk(); place(m, S0 + s, x); city.add(m); return m; }
+function addOb(kind, l, s, z, extra) { const d = OB[kind](z, extra && extra.mv), o = { ...d, l, x: LX(l), s, m: put(d.mk, s, LX(l)), ...extra }; obs.push(o); return o; }
+function line(l, s, n, y = .75, arc) { for (let i = 0; i < n; i++) coins.push({ x: LX(l), y: arc ? .75 + Math.sin((i + .5) / n * Math.PI) * 1.7 : y, s: s + i * 1.5 }); }
+
+// Qator yaratish: har doim o'tadigan yo'l qoladi
+function spawnRow() {
+  const s = nextRow, z = theme(S0 + s), hard = Math.min(1, s / 2600), sp = 11 + Math.min(15, s / 190);
+  // Keskin burilish va zal eshigida to'siq qo'yilmaydi
+  if (RT.curve(S0 + s - 14, S0 + s + 16) > 1 / 42 || Math.min(Math.abs(RT.wrap(S0 + s) - RT.m0), Math.abs(RT.wrap(S0 + s) - RT.m1)) < 14) { if (Math.random() < .6) line(1, s - 3, 5); nextRow = s + 12; return; }
+  const straight = RT.curve(S0 + s, S0 + s + 34) < 1 / 160 && theme(S0 + s + 30) === z;
+  const isB = busy.map(b => b > s - 1), t = [null, null, null], rnd = Math.random;
+  const free = [0, 1, 2].filter(l => !isB[l]), anyB = free.length < 3;
+  const pass = l => l >= 0 && l < 3 && !isB[l] && t[l] !== 'S', near = l => pass(l - 1) || pass(l + 1);
+  for (const l of [...free].sort(() => rnd() - .5)) { const r = rnd(); t[l] = r < .3 + hard * .12 ? 'S' : r < .5 + hard * .08 ? 'low' : r < .66 + hard * .1 ? 'high' : null; if (t[l] === 'S' && (anyB ? !near(l) || free.some(q => t[q] === 'S' && q !== l) : !free.some(q => q !== l && t[q] !== 'S'))) t[l] = rnd() < .5 ? 'low' : null; }
+  if (s < 110) for (const l of free) if (t[l] && rnd() < .5) t[l] = null;
+  if (!free.some(l => t[l])) t[free[Math.floor(rnd() * free.length)]] = 'low';
+  let end = s, coinLane = -1;
+  for (const l of free) {
+    if (!t[l]) continue;
+    if (t[l] !== 'S') { addOb(t[l], l, s, z); continue; }
+    const r = rnd();
+    if (r < .5 && near(l) && !anyB && straight) {
+      const n = rnd() < .35 + hard * .3 ? 2 : 1, rp = rnd() < .62; let p = s;
+      if (rp) { addOb('ramp', l, p + 2.5, z); p += 5; } for (let i = 0; i < n; i++) { addOb('long', l, p + 5.5, z, { rp, mv: rp }); p += 11; }
+      busy[l] = p + 1; if (rp) { line(l, s + 5.5, n * 7, 3.7); coinLane = l; }
+    } else if (r < .72 && z === 'kocha' && !anyB && s > 150 && straight) { const off = 13, v = 6.5; addOb('solid', l, s + off, z, { v, mv: 1, trig: sp * off / v }); busy[l] = s + off + 3; }
+    else addOb('solid', l, s, z);
+  }
+  const gap = sp * (1.32 - hard * .3) + rnd() * 4;
+  // Tanga yo'li
+  const ok = free.filter(l => t[l] !== 'S' && busy[l] < s);
+  if (ok.length && rnd() < .8) { const l = ok[Math.floor(rnd() * ok.length)]; if (t[l] === 'low') line(l, s - 3.75, 6, 0, 1); else if (t[l] === 'high') line(l, s - 2.2, 4, .5); else line(l, s - 4, 6);
+    if (coinLane < 0 && rnd() < .5) line(l, s + 6, Math.max(2, Math.floor((gap - 11) / 1.5))); }
+  // Muhr va kuchlar qatorlar orasida turadi
+  const mid = s + gap * .5, fl = [0, 1, 2].filter(l => busy[l] < mid - 2);
+  if (fl.length) {
+    const l = fl[Math.floor(rnd() * fl.length)], add = k => items.push({ k, x: LX(l), y: 1.15, s: mid, z: zoneOf(S0 + mid), m: put(itemMk[k], mid, LX(l)) });
+    const zz = zoneOf(S0 + mid), pi = zz.pl.findIndex((p, i) => !S.stamps[zz.id + i] && !done[zz.id + i] && Math.abs(RT.wrap(S0 + mid) - p.s) < 45);
+    if (pi >= 0) { done[zz.id + pi] = 1; add('muhr'); items[items.length - 1].pi = pi; }
+    else if ((sinceItem += gap) > 210 && rnd() < .5) { sinceItem = 0; add(['magnit', 'choy', 'ikki'][Math.floor(rnd() * 3)]); } else if (rnd() < .16) { add('zumrad'); }
+  }
+  nextRow = s + gap;
+}
+
+function reset() {
+  clearWorld(); dist = 0; lane = from = 1; px = py = vy = slide = 0; danger = 3.2; gz = 2.6; safe = 0; trip = 0; got = bonus = roofM = 0; revived = beaten = false; power = {}; newStamps = []; speed = 11; meter = 0; startT = 0;
+  S0 = ZONES[S.from || 0].start; stream(S0, 1);
+}
+function toMenu() { mode = 'menu'; reset(); speed = 0; dress(); ui(); }
+function start() { audio(); if (AC) AC.resume(); daily(); reset(); mode = 'run'; S.runs++; save(); ui(); sfx('whistle'); if (S.runs < 4) hint(matchMedia('(pointer:coarse)').matches ? 'Yo‘nalishni barmoq bilan suring: chap, o‘ng, tepa, past' : 'Strelkalar: chap, o‘ng, tepaga sakrash, pastga sirpanish'); }
+let hintT; function hint(t) { $('hint').firstChild.textContent = t; $('hint').hidden = false; clearTimeout(hintT); hintT = setTimeout(() => $('hint').hidden = true, 4500); }
+let toastT; function toast(t, w) { const e = $('toast'); e.firstChild.textContent = t; e.className = w ? 'on warn' : 'on'; clearTimeout(toastT); toastT = setTimeout(() => e.className = '', 1500); }
+
+function act(a) {
+  if (mode !== 'run') return;
+  if (a === 'left' && lane > 0) { from = lane; lane--; } if (a === 'right' && lane < 2) { from = lane; lane++; }
+  if (power.gilam && (a === 'up' || a === 'down')) return;
+  if (a === 'up' && grounded) { vy = 11.6; grounded = false; slide = 0; track('jumps', 1); sfx('jump'); }
+  if (a === 'down') { if (!grounded) vy = -19; slide = .72; track('slides', 1); sfx('slide'); }
+}
+function stumble(back) {
+  if (safe > 0) return; if (power.choy) { delete power.choy; safe = 1.2; toast('Ko‘k choy asradi!'); return; }
+  if (back) lane = from; if (danger > 0 && startT > 3.2) return die(); danger = 6; trip = .45; safe = .6; sfx('hit'); sfx('whistle'); toast('Qo‘riqchi yetib keldi!', 1); if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+}
+function die() {
+  if (safe > 0) return; if (power.choy) { delete power.choy; safe = 1.6; clearAhead(16); toast('Ko‘k choy asradi!'); sfx('win'); return; }
+  mode = 'dying'; dieT = 0; sfx('hit'); setTimeout(() => sfx('whistle'), 300); if (navigator.vibrate) try { navigator.vibrate(150); } catch (e) {}
+}
+function clearAhead(n) { obs = obs.filter(o => { if (o.s - o.len / 2 < dist + n && o.s + o.len / 2 > dist - 3) { city.remove(o.m); return false; } return true; }); }
+const score = () => Math.floor(dist * (1 + pages()) + got * 5 + bonus);
+
+function step(dt) {
+  time += dt;
+  if (mode === 'run') {
+    startT += dt; const d0 = dist; speed = 11 + Math.min(15, dist / 190); const air = power.gilam > 0, v = air ? speed * 1.35 : trip > 0 ? speed * .8 : speed; dist += v * dt; phase += dt * (8 + speed * .42);
+    if (power.ikki) bonus += (dist - d0) * (1 + pages());
+    for (const k of ['danger', 'safe', 'trip', 'slide']) { if (k === 'danger') danger = Math.max(0, danger - dt); else if (k === 'safe') safe = Math.max(0, safe - dt); else if (k === 'trip') trip = Math.max(0, trip - dt); else slide = Math.max(0, slide - dt); }
+    for (const k in power) if ((power[k] -= dt) <= 0) { delete power[k]; if (k === 'gilam') { safe = 1.5; vy = 0; grounded = false; clearAhead(speed * 1.9 + 6); } }
+    const tx = LX(lane); px += Math.sign(tx - px) * Math.min(Math.abs(tx - px), dt * (13 + speed * .25));
+    while (nextRow < dist + 150) spawnRow();
+    // To'qnashuv va yer balandligi
+    let floor = 0;
+    for (const o of obs) {
+      if (o.v && o.s - dist < o.trig + (o.s0 === undefined ? 13 : 1e9)) { if (o.s0 === undefined) o.s0 = o.s; o.s -= o.v * dt; }
+      const f = o.s - o.len / 2, bk = o.s + o.len / 2; if (dist < f - .3 || dist > bk + .25 || air || Math.abs(px - o.x) > o.w / 2 + .22) continue;
+      if (o.kind === 'ramp') { const h = Math.max(0, Math.min(1, (dist - f) / o.len)) * o.h; if (py > h - .75) floor = Math.max(floor, h); else if (!o.hit) { o.hit = 1; stumble(1); } }
+      else if (o.kind === 'solid') { if (py >= o.h - .55) floor = Math.max(floor, o.h); else if (safe <= 0) { if (dist - f < speed * dt + .75 && Math.abs(px - o.x) < o.w / 2 - .05) { die(); break; } else if (!o.hit || time - o.hit > .5) { o.hit = time; stumble(1); } } }
+      else if (o.kind === 'low') { if (py < o.h - .3 && !o.hit) { o.hit = 1; stumble(); } }
+      else if (o.kind === 'high') { if (slide <= 0 && py < o.h && py + 1.65 > o.lo && !o.hit) { o.hit = 1; die(); break; } }
+    }
+    if (mode === 'run' && air) { py += (FLY + Math.sin(time * 3) * .12 - py) * Math.min(1, dt * 5); vy = 0; grounded = false; }
+    else if (mode === 'run') {
+      vy -= 31 * dt; py += vy * dt; if (py <= floor + .001 || (grounded && vy <= 0 && py - floor < .35)) { py = floor; vy = 0; grounded = true; } else grounded = false;
+      if (grounded && floor > 2) { roofM += dist - d0; if (roofM >= 1) { track('roof', Math.floor(roofM)); roofM %= 1; } }
+    }
+    // Yig'ish
+    const mag = power.magnit;
+    coins = coins.filter(c => { const ds = c.s - dist; if (mag && ds < 9 && ds > -1) { const k = Math.min(1, dt * 13); c.x += (px - c.x) * k; c.y += (py + .9 - c.y) * k; c.s += (dist + .3 - c.s) * k * .7; }
+      if (Math.abs(c.s - dist) < .75 && Math.abs(c.x - px) < .85 && Math.abs(c.y - py - .8) < 1.05) { earn(1); sfx('coin'); burst(c.x, c.y, '#ffd95a', 3); return false; } return ds > -5; });
+    items = items.filter(i => { const ds = i.s - dist; if (Math.abs(ds) < .9 && Math.abs(i.x - px) < 1.05 && Math.abs(i.y - py - .8) < 1.5) { city.remove(i.m); take(i); return false; } if (ds < -8) { city.remove(i.m); return false; } return true; });
+    track('dist', Math.floor(dist), 1);
+    if (!beaten && S.best > 300 && score() > S.best) { beaten = true; toast('Yangi rekord!'); sfx('win'); }
+    gz += ((danger > 0 ? 1.55 : 9.5) - gz) * Math.min(1, dt * (danger > 0 ? 6 : 1.4));
+  } else if (mode === 'dying') {
+    dieT += dt; gz += (.85 - gz) * Math.min(1, dt * 5); py = Math.max(0, py - dt * 9); if (dieT > 1.25) over();
+  }
+  sparkStep(dt); if (mode === 'run' && grounded && (dust += dt) > .09) { dust = 0; burst(px, py + .03, '#8d8373', 1, .3); }
+  stream(S0 + dist); const zn = inMall(S0 + dist + 4) ? { id: 'mall', name: 'Savdo markazi', env: MALLENV } : zoneOf(S0 + dist), nm = RT.sec(S0 + dist + 10)[1];
+  if (zn.id !== zoneNow.id) { zoneNow = zn; if (mode === 'run') toast(zn.name); } if (zn.id === 'mall') { if (street !== zn.name) $('st').textContent = street = zn.name; } else if (nm && nm !== street) { street = nm; $('st').textContent = nm.replace(/'/g, '‘').replace('Srkver', 'Amir Temur xiyoboni'); } light(zoneNow, Math.min(1, dt * (zn.id === 'mall' ? 5 : 1.9)));
+  obs = obs.filter(o => o.s + o.len / 2 > dist - 12 || (city.remove(o.m), false));
+}
+// Tanga yig'ilgan sari gilam o'lchagichi to'ladi, to'lsa qahramon uchib ketadi
+function earn(k) { const n = k * (power.ikki ? 2 : 1); got += n; S.coins += n; track('coins', n); if (!power.gilam) { meter += k; if (meter >= FULL) fly(); } }
+function fly() {
+  meter = 0; const T = dur('gilam'); power.gilam = T; slide = 0; danger = 0; trip = 0; toast('Uchar gilam!'); sfx('win'); sfx('jump'); burst(px, py + .5, '#ff5d7a', 24);
+  const L = speed * 1.35 * T - 6; let l = lane; for (let d = 14, i = 0; d < L; d += 1.5, i++) { if (i % 8 === 7) l = Math.max(0, Math.min(2, l + (Math.random() < .5 ? -1 : 1))); coins.push({ x: LX(l), y: FLY + .8, s: dist + d }); }
+}
+function take(i) {
+  if (i.k === 'muhr') { const p = i.z.pl[i.pi]; S.stamps[i.z.id + i.pi] = 1; newStamps.push(p.n); toast(`Muhr: ${p.n}`); sfx('win'); burst(i.x, py + 1, '#ffe08a', 20);
+    if (cnt(i.z) === 3) { S.coins += 300; setTimeout(() => toast(`${i.z.name} sahifasi to‘ldi! Ochko x${1 + pages()}`), 1600); } if (pages() === ZONES.length && !S.own.includes('oltin')) S.own.push('oltin'); save();
+  } else if (i.k === 'zumrad') { earn(10); toast('Zumrad: +10 tanga'); sfx('win'); burst(i.x, py + 1, '#4dffb0', 14);
+  } else { power[i.k] = dur(i.k); burst(i.x, py + 1, '#ffe08a', 12); track('power', 1); toast(PW[i.k][0]); sfx('win'); }
+}
+
+// ---------- Chizish ----------
+const F0 = {}, F1 = {}; let hd = 0, street = '';
+const D = new THREE.Object3D(), look = new THREE.Vector3(); let camX = 0, camY = 0;
+function draw(dt) {
+  life(dt, S0 + dist, mode === 'menu' || mode === 'shop' ? 0 : speed);
+  frameDt = dt; WIND.value = time; { const f = RT.at(S0 + dist, F0), a = RT.at(S0 + dist + 5, F1).h; hd += ((mode === 'menu' || mode === 'shop' ? f.h : (f.h + a) / 2) - hd) * 1; const c = Math.cos(hd), n = Math.sin(hd); city.rotation.y = hd; city.position.set(-(f.x * c + f.z * n), 0, f.x * n - f.z * c); const u = .62 + hd; sun.position.set(sun.target.position.x + Math.sin(u) * -15, 21, sun.target.position.z + Math.cos(u) * 13); sky.rotation.y = hd; }
+  for (const o of obs) if (o.v) place(o.m, S0 + o.s, o.x);
+  for (const i of items) { place(i.m, S0 + i.s, i.x, i.y + Math.sin(time * 4) * .1); i.m.rotation.y = time * 2.6; }
+  let n = 0; for (const c of coins) { if (n >= NC || c.s > dist + 120) continue; place(D, S0 + c.s, c.x, c.y); D.rotation.y = time * 3.4 + c.s * .25; D.updateMatrix(); coinMesh.setMatrixAt(n, D.matrix); coinIn.setMatrixAt(n++, D.matrix); }
+  coinMesh.count = coinIn.count = n; coinMesh.instanceMatrix.needsUpdate = coinIn.instanceMatrix.needsUpdate = true;
+  const g = hero.g, run = mode === 'run' || mode === 'pause'; g.position.set(px, py, 0);
+  if (mode === 'menu' || mode === 'shop') {
+    g.position.set(0, 0, -1); g.rotation.y = Math.PI + Math.sin(time * .5) * .22; hero.pose('idle', time); guard.g.visible = mode === 'menu'; guard.g.position.set(1.15, 0, -4.4); guard.g.rotation.y = Math.PI + .35; guard.pose('grab', time);
+    const port = cam.aspect < 1; cam.position.set(port ? .2 : 0, 1.55, port ? 2.9 : 3.4); cam.lookAt(look.set(port ? .08 : 0, port ? .98 : .9, -1)); camX = 0; camY = 0;
+    if (mode === 'shop') { cam.position.set(0, 1.35, port ? 4.1 : 3.8); cam.lookAt(look.set(0, port ? -.02 : .1, -1)); g.rotation.y = Math.PI + time * .7; hero.pose('idle', time); }
+  } else {
+    const tilt = (LX(lane) - px) * -.16; g.rotation.y = tilt;
+    hero.pose(mode === 'dying' ? 'fall' : power.gilam ? 'surf' : trip > 0 ? 'trip' : slide > 0 ? 'slide' : !grounded ? 'jump' : 'run', phase);
+    g.visible = !(safe > .1 && run && Math.floor(time * 14) % 2 && !power.choy);
+    guard.g.visible = gz < 8.5; const gx = guard.g.position.x + (px + (mode === 'dying' ? .25 : px > 1 ? -.95 : .95) - guard.g.position.x) * Math.min(1, dt * 7); guard.g.position.set(mode === 'dying' ? gx : gx, mode === 'dying' ? 0 : Math.max(0, py - .1) * (gz < 4 ? 1 : 0), gz); guard.g.rotation.y = 0; guard.pose(mode === 'dying' && gz < 1.3 ? 'grab' : 'run', phase + 1);
+    camX += (px * .72 - camX) * Math.min(1, dt * 9); camY += (py * .72 - camY) * Math.min(1, dt * 6);
+    const port = cam.aspect < 1; cam.position.set(camX, camY + (port ? 3.75 : 3.2), port ? 5.7 : 5.4); cam.lookAt(look.set(camX * .9, camY + (port ? 1.35 : 1.5), -6));
+    if (trip > 0) cam.position.x += Math.sin(time * 60) * .07 * trip;
+  }
+  let q = 0; for (const p of sparks) { D.position.set(p.x, p.y, dist - p.s); D.rotation.y = 0; D.scale.setScalar(Math.min(1, p.t * 3.2)); D.updateMatrix(); spark.setMatrixAt(q, D.matrix); spark.setColorAt(q++, p.c); } D.scale.setScalar(1); spark.count = q; spark.instanceMatrix.needsUpdate = true; spark.instanceColor.needsUpdate = true;
+  rug.visible = !!power.gilam && run; if (rug.visible) { rug.position.set(px, py - .03, 0); rug.rotation.z = (LX(lane) - px) * -.14; const a = rug.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = Math.sin(rugBase[i * 3 + 2] * 3 + time * 9) * .07 + Math.abs(rugBase[i * 3]) * .08; a.needsUpdate = true; rug.geometry.computeVertexNormals(); }
+  shield.visible = !!power.choy && run; shield.position.set(px, py + .9, 0);
+  renderer.render(scene, cam);
+}
+
+// ---------- Ekranlar ----------
+function hud() {
+  $('score').textContent = fmt(score()); $('hCoin').textContent = fmt(got); $('mult').textContent = 'x' + (1 + pages()) * (power.ikki ? 2 : 1);
+  $('mt').firstElementChild.style.width = (power.gilam ? power.gilam / dur('gilam') : meter / FULL) * 100 + '%'; $('mt').lastElementChild.textContent = power.gilam ? 'Uchyapsiz!' : `Gilam ${Math.min(meter, FULL)}/${FULL}`; $('mt').className = power.gilam ? 'on' : '';
+  const h = Object.keys(power).filter(k => k !== 'gilam').map(k => `<div>${PW[k][0]}<i style="width:${Math.max(0, power[k] / dur(k) * 100).toFixed(0)}%"></i></div>`).join(''); if ($('pw').innerHTML !== h) $('pw').innerHTML = h;
+}
+function ui() {
+  $('menu').hidden = mode !== 'menu'; $('hud').hidden = mode !== 'run'; $('ov').hidden = !['pause', 'over', 'shop', 'pass', 'task'].includes(mode); if (mode !== 'run') $('hint').hidden = true;
+  $('mBest').textContent = fmt(S.best); $('bFrom').firstElementChild.textContent = ZONES[S.from || 0].name; $('mCoin').textContent = fmt(S.coins); $('bTask').className = S.paid.every(Boolean) ? '' : 'dot';
+}
+const card = (h, m) => { mode = m; $('ov').style.background = ''; $('ov').style.justifyContent = ''; $('card').style.maxHeight = ''; $('card').innerHTML = h; ui(); };
+const close = t => `<div class="hd"><h2>${t}</h2><button data-a="menu" aria-label="Yopish">✕</button></div>`;
+const taskRows = () => tasks.map((t, i) => `<div class="task ${S.paid[i] ? 'ok' : ''}"><p><span>${t.text}</span><span class="${S.paid[i] ? '' : 'coin'}">${S.paid[i] ? 'Bajarildi' : t.pay}</span></p><div class="bar"><i style="width:${Math.min(100, S.prog[i] / t.n * 100)}%"></i></div></div>`).join('');
+const upg = () => Object.keys(PW).find(k => LV[lvl(k)] && S.coins >= LV[lvl(k)]);
+function goal() { // Keyingi yaqin maqsad: qayta kirish uchun sabab
+  const z = ZONES.find(z => cnt(z) > 0 && cnt(z) < 3) || ZONES.find(z => cnt(z) < 3), o = OUTFITS.find(o => o.price > 0 && !S.own.includes(o.id)), r = [];
+  if (z) r.push(`<b>${z.name}</b> sahifasiga ${3 - cnt(z)} ta muhr qoldi`); if (o) r.push(S.coins >= o.price ? `<b>${o.name}</b>ga tangangiz yetadi` : `<b>${o.name}</b>ga ${fmt(o.price - S.coins)} tanga qoldi`);
+  const u = upg(); if (u) r.push(`Tangangiz <b>${PW[u][0]}</b>ni kuchaytirishga yetadi`);
+  return r.map(x => `<p class="note">${x}</p>`).join('');
+}
+function over() {
+  const sc = score(), rec = sc > S.best; if (rec) S.best = sc; save();
+  card(`<h2>${rec ? 'Yangi rekord!' : 'Tutildingiz!'}</h2><div class="big">${fmt(sc)}</div><div class="st"><span>${fmt(dist)} metr</span><span class="coin">+${got}</span>${newStamps.map(n => `<span>Muhr: ${n}</span>`).join('')}</div>${goal()}<div class="list">${taskRows()}</div>
+  ${revived ? '' : `<button class="teal" data-a="revive" ${S.coins < 150 ? 'disabled' : ''}>Qochib ketish: 150 tanga</button>`}<div class="two"><button data-a="menu" style="background:var(--line)">Menyu</button><button class="go" style="min-height:52px;font-size:20px" data-a="again">Yana!</button></div>`, 'over');
+}
+function pass() { card(`${close('Toshkent pasporti')}<p class="note">Muhr haqiqiy joyning o‘zida turadi: o‘sha yerdan yugurib o‘ting. To‘lgan sahifa ochkoni doimiy oshiradi: hozir <b>x${1 + pages()}</b>. Hammasi to‘lsa, oltin zar kamzul ochiladi.</p><div class="list">${ZONES.map(z => `<div class="pg"><p><span>${z.name}</span><span>${cnt(z)}/3</span></p><div class="sts">${z.pl.map((p, i) => { const g = S.stamps[z.id + i]; return `<div class="${g ? 'got' : ''}"><u>${g ? 'T' : '?'}</u>${p.n}</div>`; }).join('')}</div></div>`).join('')}</div><p class="note">Xarita: © OpenStreetMap contributors</p>`, 'pass'); }
+function pickStart() { card(`${close('Qayerdan boshlaymiz?')}<div class="list">${ZONES.map((z, i) => `<button class="${(S.from || 0) === i ? 'teal' : 'ln'}" data-f="${i}"><b>${z.name}</b><small>${z.pl.map(p => p.n).join(', ')}</small></button>`).join('')}</div>`, 'pass'); }
+function task() { daily(); card(`${close('Bugungi vazifalar')}<div class="list">${taskRows()}</div><b>Ketma-ket kunlar: ${S.streak}</b><div class="days">${[1, 2, 3, 4, 5, 6, 7].map(i => `<span class="${i <= Math.min(7, S.streak) ? 'on' : ''}">${i}</span>`).join('')}</div><p class="note">Uchala vazifa bajarilsa, qo‘shimcha tanga beriladi va u har kuni oshadi. Bir kun o‘tkazib yuborilsa, hisob boshidan boshlanadi.</p>`, 'task'); }
+let tab = 'fit';
+const tabs = () => `<div class="two"><button data-t="fit" class="${tab === 'fit' ? 'teal' : ''}">Kiyimlar</button><button data-t="up" class="${tab === 'up' ? 'teal' : ''}">Kuchlar</button></div>`;
+function shopUI(keep) {
+  const y = keep && document.querySelector('.list') ? document.querySelector('.list').scrollTop : 0;
+  if (tab === 'up') card(`${close('Do‘kon')}${tabs()}<span class="coin">${fmt(S.coins)}</span><div class="list">${Object.keys(PW).map(k => { const n = lvl(k), c = LV[n]; return `<div class="up"><div><b>${PW[k][0]}</b><small>${PW[k][3]}. Hozir ${String(dur(k)).replace('.', ',')} soniya</small><span class="lv">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span></div><button data-u="${k}" ${!c || S.coins < c ? 'disabled' : ''}>${c ? fmt(c) : 'To‘liq'}</button></div>`; }).join('')}</div>`, 'shop');
+  else card(`${close('Do‘kon')}${tabs()}<div class="hd"><span class="coin">${fmt(S.coins)}</span><div class="two"><button data-w="yigit" class="${S.who === 'yigit' ? 'teal' : ''}">Yigit</button><button data-w="qiz" class="${S.who === 'qiz' ? 'teal' : ''}">Qiz</button></div></div><div class="list shop">${OUTFITS.map(o => { const own = S.own.includes(o.id), sel = S.fit === o.id; return `<div class="it ${own ? 'own' : ''} ${sel ? 'sel' : ''}"><div class="sw" data-k="m/k_${S.who}_${o.id}.webp"></div><b>${o.name}</b><button data-o="${o.id}" ${!own && (o.price < 0 || S.coins < o.price) ? 'disabled' : ''}>${sel ? 'Kiyilgan' : own ? 'Kiyish' : o.price < 0 ? 'Pasport kerak' : fmt(o.price) + ' tanga'}</button></div>`; }).join('')}<div class="it brand"><b>Brend joyi</b>Bu yerda hamkor do‘kon kiyimi turadi</div></div>`, 'shop');
+  for (const e of document.querySelectorAll('[data-k]')) src(e.dataset.k, 'k').then(u => { e.style.backgroundImage = `url(${u})`; });
+  $('ov').style.background = 'none'; $('ov').style.justifyContent = 'flex-end'; $('card').style.maxHeight = '58%'; document.querySelector('.list').scrollTop = y;
+}
+$('bPlay').onclick = start; $('bShop').onclick = () => { audio(); shopUI(); }; $('bPass').onclick = pass; $('bTask').onclick = task; $('bFrom').onclick = pickStart;
+const pause = () => { if (mode === 'run') card(`<h2>Pauza</h2><button class="go" data-a="resume">Davom etish</button><button data-a="mute" style="background:var(--line)">${S.mute ? 'Ovozni yoqish' : 'Ovozni o‘chirish'}</button><button data-a="soft" style="background:var(--line)">Tiniqlik: ${S.soft ? 'tejamkor' : 'eng yuqori'}</button><button data-a="menu" style="background:var(--line)">Menyuga chiqish</button>`, 'pause'); };
+$('bPause').onclick = pause; document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); pause(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
+$('card').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+  if (b.dataset.f) { S.from = +b.dataset.f; save(); toMenu(); return; }
+  if (b.dataset.w) { S.who = b.dataset.w; save(); dress(); shopUI(1); }
+  if (b.dataset.o) { const o = OUTFITS.find(q => q.id === b.dataset.o); if (!S.own.includes(o.id)) { S.coins -= o.price; S.own.push(o.id); sfx('win'); } S.fit = o.id; save(); dress(); shopUI(1); }
+  if (a === 'menu') { if (dist > 1) { S.best = Math.max(S.best, score()); save(); toMenu(); } else { mode = 'menu'; ui(); } } if (a === 'again') start(); if (a === 'resume') { mode = 'run'; safe = Math.max(safe, .8); ui(); }
+  if (a === 'mute') { S.mute = !S.mute; save(); if (!S.mute) audio(); mode = 'run'; pause(); }
+  if (a === 'soft') { S.soft = !S.soft; save(); ratio = top(); sun.castShadow = true; lag = 0; renderer.setPixelRatio(ratio); size(); mode = 'run'; pause(); }
+  if (b.dataset.t) { tab = b.dataset.t; shopUI(); }
+  if (b.dataset.u) { const k = b.dataset.u, c = LV[lvl(k)]; if (c && S.coins >= c) { S.coins -= c; S.up[k] = lvl(k) + 1; save(); sfx('win'); shopUI(1); } }
+  if (a === 'revive' && S.coins >= 150) { S.coins -= 150; save(); revived = true; mode = 'run'; clearAhead(26); safe = 2; danger = 0; gz = 6; vy = 0; slide = 0; px = LX(lane); ui(); }
+};
+// Boshqaruv
+let tp = null; canvas.addEventListener('pointerdown', e => { tp = [e.clientX, e.clientY]; });
+addEventListener('pointermove', e => { if (!tp) return; const dx = e.clientX - tp[0], dy = e.clientY - tp[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return; act(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'); tp = null; });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => tp = null);
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowDown: 'down', KeyS: 'down' };
+addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Escape') { pause(); return; } if (mode === 'run' && KEYS[e.code]) { e.preventDefault(); act(KEYS[e.code]); } });
+
+// ---------- Asosiy sikl ----------
+let last = 0, slow = 0, frames = 0, lag = 0;
+function loop(t) {
+  if (!window.__stop) requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; let dt = Math.min(.05, raw || .016);
+  if (mode !== 'pause') { const n = Math.ceil(dt / .017); for (let i = 0; i < n; i++) step(dt / n); }
+  draw(dt); music(); if (mode === 'run' && ++hudN % 4 === 0) hud();
+  // Sekin telefonda sifatni pasaytiradi
+  if (mode === 'run' && raw < .2) { slow += raw; if (++frames === 90) { const low = Math.min(DPR, 2); if (slow / 90 > .024 && ratio > low) { ratio = Math.max(low, ratio - .5); renderer.setPixelRatio(ratio); size(); } else if (slow / 90 > .03 && sun.castShadow && ++lag > 1) sun.castShadow = false; else if (slow / 90 > .036 && !sun.castShadow && ratio > 1.5) { ratio = 1.5; renderer.setPixelRatio(ratio); size(); } slow = frames = 0; } }
+}
+let hudN = 0;
+light(ZONES[0], 1); toMenu(); $('load').remove(); lifeStart(); renderer.compile(scene, cam); requestAnimationFrame(loop);
+window.__game = { stream, part, parts, fly, dress, scene, cam, renderer, heroes, guard, step, draw, act, start, hud, S, info: renderer.info, get st() { return { mode, dist, lane, px, py, speed, obs, busy, danger, slide, grounded, coins, items, got }; }, go(s) { S0 = s - dist; for (const o of [...obs, ...items]) city.remove(o.m); obs = []; items = []; coins = []; busy = [0, 0, 0]; nextRow = dist + 30; stream(s, 1); zoneNow = zoneOf(s); light(inMall(s) ? { id: 'mall', env: MALLENV } : zoneNow, 1); }, RT, city, safe(v) { safe = v; }, set(m) { mode = m; ui(); } };
+})();
