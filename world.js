@@ -51,10 +51,10 @@ const atlas = (() => {
 })();
 
 // Taxtachasiz harflar: niqob 1024x256, rang uchdan olinadi
-const HARF = (() => { const c = document.createElement('canvas'); c.width = 2048; c.height = 2048; const x = c.getContext('2d'), map = {}, list = [], t = new THREE.CanvasTexture(c); t.anisotropy = 16; x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 2048);
+const HARF = (() => { const c = document.createElement('canvas'); c.width = 2048; c.height = 4096; const x = c.getContext('2d'), map = {}, list = [], t = new THREE.CanvasTexture(c); t.anisotropy = 16; x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 4096);
   const paint = ([s, font, sp], i) => { const X = (i % 2) * 1024, Y = (i >> 1) * 256; x.fillStyle = '#000'; x.fillRect(X, Y, 1024, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; const L = s.split('|'); let z = L.length > 1 ? 104 : 190; if ('letterSpacing' in x) x.letterSpacing = sp + 'px'; do { x.font = font.replace('$', z); z -= 3; } while (Math.max(...L.map(q => x.measureText(q).width)) > 1000); L.forEach((q, k) => x.fillText(q, X + 512, Y + 134 + (k - (L.length - 1) / 2) * z * 1.05)); };
   if (document.fonts) document.fonts.load('700 80px Rubik').then(() => { list.forEach(paint); t.needsUpdate = true; }).catch(() => {});
-  return { tex: t, uv(s, font, sp) { const k = s + font + sp; if (!map[k]) { const i = list.length; list.push([s, font, sp]); paint(list[i], i); t.needsUpdate = true; const X = (i % 2) * 1024, Y = (i >> 1) * 256; const L = s.split('|'), q = Math.min(1016, Math.max(...L.map(v => x.measureText(v).width)) * 1.06 + 8); map[k] = [(X + 512 - q / 2) / 2048, 1 - (Y + 254) / 2048, (X + 512 + q / 2) / 2048, 1 - (Y + 2) / 2048, q / 252]; } return map[k]; } }; })();
+  return { tex: t, uv(s, font, sp) { const k = s + font + sp; if (!map[k]) { const i = list.length; list.push([s, font, sp]); paint(list[i], i); t.needsUpdate = true; const X = (i % 2) * 1024, Y = (i >> 1) * 256; const L = s.split('|'), q = Math.min(1016, Math.max(...L.map(v => x.measureText(v).width)) * 1.06 + 8); map[k] = [(X + 512 - q / 2) / 2048, 1 - (Y + 254) / 4096, (X + 512 + q / 2) / 2048, 1 - (Y + 2) / 4096, q / 252]; } return map[k]; } }; })();
 
 // ---------- Materiallar ----------
 const VC = { vertexColors: true }, std = o => new THREE.MeshStandardMaterial({ ...VC, ...o }), lam = o => new THREE.MeshLambertMaterial({ ...VC, ...o });
@@ -88,8 +88,8 @@ const vit = T('vitrina');
 // Do'kon oynasi: har 4 m bo'lak chuqur xona. Rasm oldindan (0, 1.6, 7) nuqtadan olingan, nur xona devorlariga urilgan joyidan qayta proyeksiyalanadi.
 function vitMat() { const m = lam({ map: vit, emissiveMap: vit, emissive: '#ffffff', emissiveIntensity: .5 }); m.onBeforeCompile = s => { s.fragmentShader = `vec2 gRoom; float gFr, gFz;
 void room(vec2 uv, vec3 vp){ vec3 dx=dFdx(vp),dy=dFdy(vp); vec2 ux=dFdx(uv)*vec2(16.,4.),uy=dFdy(uv)*vec2(16.,4.); float det=ux.x*uy.y-ux.y*uy.x; vec2 q=vec2(uv.x*4.,uv.y); vec2 c=floor(q); vec2 p=(q-c)*4.; gFr=0.; float fw=max(length(vec2(dFdx(q.x),dFdy(q.x))),length(vec2(dFdx(q.y),dFdy(q.y))))*4.; vec2 e=vec2(min(min(p.x,4.-p.x),abs(p.x-2.)+.018),min(p.y-.09,4.-p.y)); gFr=1.-smoothstep(.045-fw*.5,.045+fw*.5,min(e.x,e.y));
- gFz=0.; if(abs(det)<1e-12){gRoom=uv;return;} vec3 T=normalize((dx*uy.y-dy*ux.y)/det),B=normalize((dy*ux.x-dx*uy.x)/det); vec3 v=normalize(-vp); vec3 r=vec3(dot(v,T),dot(v,B),0.); r.z=sqrt(max(.0025,1.-dot(r.xy,r.xy))); gFz=.05+.75*pow(1.-r.z,3.2); float tz=min(.95/r.z,4.2); vec2 h=r.xy*tz; gRoom=vec2(uv.x+h.x/16.,c.y+clamp(p.y+h.y,.03,3.97)/4.); }
-` + s.fragmentShader.replace('#include <map_fragment>', `room(vMapUv,-vViewPosition); vec2 gdx=dFdx(vMapUv),gdy=dFdy(vMapUv); vec4 sampledDiffuseColor=textureGrad(map,gRoom,gdx,gdy); sampledDiffuseColor.rgb=pow(sampledDiffuseColor.rgb,vec3(1.35))*.86; sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,vec3(.30,.33,.36),gFz); diffuseColor*=mix(sampledDiffuseColor,vec4(.035,.033,.031,1.),gFr);`).replace('#include <emissivemap_fragment>', `vec4 emissiveColor=textureGrad(emissiveMap,gRoom,gdx,gdy); totalEmissiveRadiance*=pow(emissiveColor.rgb,vec3(1.35))*(1.-gFr)*(1.-gFz);`); }; m.customProgramCacheKey = () => 'xona'; return m; }
+ gFz=0.; float row=mod(floor(c.x/4.),2.)*.5; if(abs(det)<1e-12){gRoom=vec2(uv.x,row+p.y/8.);return;} vec3 T=normalize((dx*uy.y-dy*ux.y)/det),B=normalize((dy*ux.x-dx*uy.x)/det); vec3 v=normalize(-vp); vec3 r=vec3(dot(v,T),dot(v,B),0.); r.z=sqrt(max(.0025,1.-dot(r.xy,r.xy))); gFz=.05+.75*pow(1.-r.z,3.2); float tz=min(.95/r.z,4.2); vec2 h=r.xy*tz; gRoom=vec2(uv.x+h.x/16.,row+clamp(p.y+h.y,.03,3.97)/8.); }
+` + s.fragmentShader.replace('#include <map_fragment>', `room(vMapUv,-vViewPosition); vec2 gdx=dFdx(vMapUv)*vec2(1.,.5),gdy=dFdy(vMapUv)*vec2(1.,.5); vec4 sampledDiffuseColor=textureGrad(map,gRoom,gdx,gdy); sampledDiffuseColor.rgb=pow(sampledDiffuseColor.rgb,vec3(1.35))*.86; sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,vec3(.30,.33,.36),gFz); diffuseColor*=mix(sampledDiffuseColor,vec4(.035,.033,.031,1.),gFr);`).replace('#include <emissivemap_fragment>', `vec4 emissiveColor=textureGrad(emissiveMap,gRoom,gdx,gdy); totalEmissiveRadiance*=pow(emissiveColor.rgb,vec3(1.35))*(1.-gFr)*(1.-gFz);`); }; m.customProgramCacheKey = () => 'xona'; return m; }
 const MAT = {
   lit: lam({}), glow: new THREE.MeshBasicMaterial(VC), sign: new THREE.MeshLambertMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: .32 }),
   shine: std({ roughness: .3, metalness: .25 }), oyna: std({ roughness: .06, metalness: .55 }), metal: std({ roughness: .42, metalness: .75 }), suv: std({ roughness: .05, metalness: .3 }),
@@ -104,6 +104,13 @@ NIGHT.push([MAT.lampa, 2.2], [MAT.vitrina, .55], [MAT.sign, .55]);
 const TILE = { asph: [3.75, 3.75], brus: [2, 2], brusq: [2, 2], gran: [2.5, 2.5], gisht: [2, 2], suvoq: [6, 6], shift: [6, 6], yog: [2, 2], mays: [3, 3], zal: [5, 5], panel: [12, 12], uy: [12, 12], tosh: [12, 12], shisha: [12, 12], vitrina: [16, 4], ot: 1, gul: 1, harf: 1, gilam: 1, tarvuz: 1 };
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color(), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// Katta to'plamni 110 m li kataklarga bo'ladi: kamera va soya ko'rmaydigan kataklar chizilmaydi
+function bolak(g, S = 110) {
+  if (g.userData.bolak) return g.userData.bolak; g.computeBoundingBox(); const B = g.boundingBox, p = g.attributes.position, n = p.count / 3, fin = l => { for (const q of l) q.computeBoundingSphere(); return g.userData.bolak = l; }; if (g.index || Math.max(B.max.x - B.min.x, B.max.z - B.min.z) < S * 1.35 || n < 500) return fin([g]); S = Math.max(S, Math.sqrt((B.max.x - B.min.x) * (B.max.z - B.min.z) * 420 / n));
+  const nx = Math.max(1, Math.round((B.max.x - B.min.x) / S)), nz = Math.max(1, Math.round((B.max.z - B.min.z) / S)), sx = (B.max.x - B.min.x) / nx || 1, sz = (B.max.z - B.min.z) / nz || 1, K = new Map(), P = p.array;
+  for (let t = 0; t < n; t++) { const i = t * 9, a = Math.min(nx - 1, Math.floor(((P[i] + P[i + 3] + P[i + 6]) / 3 - B.min.x) / sx)), c = Math.min(nz - 1, Math.floor(((P[i + 2] + P[i + 5] + P[i + 8]) / 3 - B.min.z) / sz)), k = a + c * nx; let l = K.get(k); if (!l) K.set(k, l = []); l.push(t); }
+  const out = []; for (const l of K.values()) { const o = new THREE.BufferGeometry(); for (const nm in g.attributes) { const A = g.attributes[nm], z = A.itemSize * 3, v = new Float32Array(l.length * z); l.forEach((t, i) => v.set(A.array.subarray(t * z, t * z + z), i * z)); o.setAttribute(nm, new THREE.BufferAttribute(v, A.itemSize)); } out.push(o); } g.dispose(); return fin(out);
+}
 class Builder {
   constructor() { this.b = {}; this.s = [[], [], []]; this.spots = []; this.M = null; }
   at(x, z, ry, y = 0) { this.M = x === undefined ? null : [x, y, z, Math.cos(ry), Math.sin(ry)]; return this; }
@@ -155,7 +162,7 @@ class Builder {
     for (const k in this.b) mk(...this.b[k], MAT[k]); if (this.s[0].length) mk(this.s[0], this.s[1], null, this.s[2], MAT.sign); this.b = this.s = null;
     return () => {
       const o = new THREE.Group(); o.spots = spots;
-      for (const [g, m] of parts) { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.castShadow = (shadow && m !== MAT.sign && m !== MAT.harf) || m === MAT.metal || m === MAT.yog; e.receiveShadow = m !== MAT.glow; o.add(e); }
+      for (const [G, m] of parts) for (const g of bolak(G)) { const e = new THREE.Mesh(g, m); e.castShadow = (shadow && m !== MAT.sign && m !== MAT.harf) || m === MAT.metal || m === MAT.yog; e.receiveShadow = m !== MAT.glow; o.add(e); }
       return o;
     };
   }
@@ -359,12 +366,18 @@ const GL = new THREE.GLTFLoader(), bodies = {};
 const skin = o => { const m = new THREE.MeshStandardMaterial(o); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
  float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.34,.13,.07)*(.18+rim*.75)*step(.25,diffuseColor.r);`); }; return m; };
 function body(id, own) {
-  const key = own ? id + '_y' : id; return bodies[key] || (bodies[key] = src(`m/${id}.json`, id).then(q => typeof q === 'string' ? fetch(q).then(r => r.json()) : q).then(j => GL.parseAsync(Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer, '')).then(async ({ scene }) => {
+  if (own) return body(id).then(b => nusxa(b, own)); const key = id; return bodies[key] || (bodies[key] = src(`m/${id}.json`, id).then(q => typeof q === 'string' ? fetch(q).then(r => r.json()) : q).then(j => GL.parseAsync(Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer, '')).then(async ({ scene }) => {
     const got = [], t = (n, s = true) => { const q = new THREE.Texture(); got.push(picture(`m/${id}_${n}.webp`, id).then(i => { q.image = i; q.needsUpdate = true; }, () => {})); q.flipY = false; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.anisotropy = 8; if (s) q.colorSpace = THREE.SRGBColorSpace; return q; }, NM = { normalScale: new THREE.Vector2(.9, .9) };
     const bones = {}, mats = {}; scene.traverse(o => { if (o.name.startsWith('Bip01')) { bones[o.name] = o; o.rest = o.quaternion.clone(); o.p0 = o.position.clone(); } if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; const k = o.material.name;
       o.material = mats[k] = mats[k] || (k === 'head' ? skin({ map: t('h'), normalMap: t('hn', false), roughness: .56, ...NM }) : k === 'opacity' ? new THREE.MeshStandardMaterial({ map: t('o'), alphaTest: .38, roughness: .7, side: THREE.DoubleSide }) : k === 'equipment' ? new THREE.MeshStandardMaterial({ map: t('e'), roughness: .6 }) : new THREE.MeshStandardMaterial({ map: t('b'), normalMap: t('bn', false), roughness: .86, ...NM })); });
     scene.rotation.y = Math.PI; await Promise.all(got); return { id, scene, bones, mats, base: mats.body.map, skins: {} };
   }));
+}
+// Yo'lovchi: tana va rasm umumiy, suyaklari alohida
+function nusxa(b, tus) {
+  const S = b.scene, C = S.clone(true), M = new Map(), pair = (x, y) => { M.set(x, y); x.children.forEach((c, i) => pair(c, y.children[i])); }; pair(S, C); C.rotation.set(0, Math.PI, 0); C.position.set(0, 0, 0);
+  const bones = {}, mats = {}; S.traverse(o => { const c = M.get(o); if (o.name.startsWith('Bip01')) { bones[o.name] = c; c.rest = o.rest; c.p0 = o.p0; } if (o.isSkinnedMesh) { const k = o.skeleton.clone(); k.bones = k.bones.map(q => M.get(q)); c.bind(k, o.bindMatrix); } if (o.isMesh) for (const k in b.mats) if (b.mats[k] === o.material) { if (k === 'body') { mats[k] = mats[k] || (() => { const m = o.material.clone(); m.map = b.base; if (typeof tus === 'string') m.color.set(tus); return m; })(); c.material = mats[k]; } else mats[k] = o.material; } });
+  return { id: b.id, scene: C, bones, mats, base: b.base, skins: {} };
 }
 // Do'ppi
 function doppi() {
