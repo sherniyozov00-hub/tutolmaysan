@@ -217,6 +217,10 @@ const CAP = 130, forest = (() => {
 
 // ---------- Ko'cha jihozlari va binolar ----------
 function lamp(b, x, z, dir) { const M = { m: 'metal' }; b.cyl(.045, .075, 5.4, x, 0, z, '#50555a', 12, M).cyl(.13, .16, .5, x, 0, z, '#50555a', 12, M).box(1.3, .06, .08, x + dir * .6, 5.35, z, '#50555a', M).rbox(.7, .1, .24, x + dir * 1.05, 5.27, z, '#5b6167', .04, M).box(.56, .03, .17, x + dir * 1.05, 5.25, z, '#fff3dc', { m: 'lampa' }); }
+// Boulevard chirog'i: quyma temir ustun, jingalak yelka va osma fonus (suratdagidek)
+function fonus(b, x, z, dir) { const M = { m: 'metal' }, K = '#1d2022'; b.cyl(.05, .07, 4.7, x, 0, z, K, 12, M).cyl(.1, .17, .75, x, 0, z, K, 12, M).cyl(.12, .12, .08, x, .78, z, K, 12, M).cyl(.09, .09, .08, x, 2.6, z, K, 12, M).ball(.08, x, 4.78, z, K, M);
+  b.add(new THREE.TorusGeometry(.42, .028, 8, 24, Math.PI), x + dir * .42, 4.15, z, K, M).add(new THREE.TorusGeometry(.2, .02, 8, 22, 5), x + dir * .3, 3.95, z, K, M).add(new THREE.TorusGeometry(.13, .016, 8, 20, 5), x + dir * .58, 4.12, z, K, M).cyl(.015, .015, .22, x + dir * .84, 3.94, z, K, 8, M);
+  b.cyl(.04, .17, .14, x + dir * .84, 3.82, z, K, 6, M).cyl(.15, .09, .36, x + dir * .84, 3.45, z, '#fff1d2', 6, { m: 'lampa' }).cyl(.095, .05, .07, x + dir * .84, 3.38, z, K, 6, M); for (let k = 0; k < 6; k++) { const a = k * 1.0472 + .52; b.box(.014, .37, .014, x + dir * .84 + Math.cos(a) * .125, 3.45, z + Math.sin(a) * .125, K, M); } }
 function bench(b, x, z, s) { for (let k = 0; k < 4; k++) b.box(.1, .045, 1.9, x + s * (k * .13), .45, z, '#c9a37c', { m: 'yog' }); for (let k = 0; k < 3; k++) b.box(.045, .1, 1.9, x + s * .5, .58 + k * .14, z, '#c9a37c', { m: 'yog' }); for (const q of [-.75, .75]) b.box(.5, .06, .06, x + s * .22, .39, z + q, '#3c4043', { m: 'metal' }).box(.05, .4, .06, x, 0, z + q, '#3c4043', { m: 'metal' }).box(.05, .98, .06, x + s * .47, 0, z + q, '#3c4043', { m: 'metal' }); }
 const urn = (b, x, z) => b.cyl(.2, .17, .7, x, 0, z, '#5a5f60', 14, { m: 'metal' }).cyl(.22, .22, .04, x, .7, z, '#3c4043', 14, { m: 'metal' });
 // Ko'chaga qaragan bino. o.shops - pastki qavatda do'konlar
