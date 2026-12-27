@@ -186,40 +186,80 @@ const LOT = [['KIYIMLAR', '#26364a', '#f0ece2'], ['NONVOYXONA', '#7a4a24', '#f4e
 const RIM = { m: 'metal' };
 function wheel(b, x, z, r, w = .2) { const s = Math.sign(x), a = { rz: Math.PI / 2 }; b.cyl(r, r, w, x, r - w / 2, z, '#1b1c1e', 26, a).cyl(r * .68, r * .68, w + .015, x, r - w / 2 - .007, z, '#8f959b', 22, { ...a, m: 'metal' }).cyl(r * .6, r * .6, w + .02, x, r - w / 2 - .01, z, '#33363a', 22, a); for (let k = 0; k < 5; k++) b.box(.02, r * .58, .06, x + s * (w / 2 + .012), r - r * .29 + Math.cos(k * 1.2566) * r * .32, z + Math.sin(k * 1.2566) * r * .32, '#aab0b5', { m: 'metal', rx: k * 1.2566 }); b.cyl(r * .13, r * .13, w + .05, x, r - w / 2 - .025, z, '#8f959b', 10, { ...a, m: 'metal' }); }
 function plate(b, z, y, ry) { b.box(.54, .13, .02, 0, y - .065, z, '#1c1e20').sign('01 A 234 BC', .52, .115, 0, y, z + Math.sign(z) * .015, ry, '#f1f1ee', '#17191b'); }
-function car(color, taxi) {
-  const b = new Builder(), P = { m: 'shine' }, G = { m: 'oyna' }, K = '#16181a';
-  b.loft([[2.13, .66, .4, .8, .1], [2.09, .76, .33, .9, .11], [1.95, .81, .28, .955, .12], [1.4, .835, .25, .975, .12], [.4, .84, .24, .955, .1], [-.8, .84, .24, .94, .1], [-1.25, .83, .25, .9, .12], [-1.8, .805, .27, .815, .14], [-2.03, .75, .31, .74, .13], [-2.12, .64, .37, .66, .1]], color, P);
-  // Salon: tik ustunlar kuzov rangida, oynalar alohida
-  const by = .93, ry = 1.44, bw = .755, rw = .575, zf = -1.02, zr = 1.5, tf = -.26, tr = .86, L = (a, c, t) => a.map((v, i) => v + (c[i] - v) * t);
-  b.loft([[tr + .1, rw - .04, ry - .06, ry - .01, .02], [tr, rw + .005, ry - .07, ry + .015, .05], [.3, rw + .015, ry - .07, ry + .03, .06], [tf, rw + .005, ry - .07, ry + .015, .05], [tf - .1, rw - .04, ry - .06, ry - .01, .02]], color, P);
-  for (const s of [-1, 1]) {
-    const A = [s * bw, by, zf], B = [s * bw, by, zr], C = [s * rw, ry - .02, tr], D = [s * rw, ry - .02, tf], F = p => s > 0 ? p : p.slice().reverse(), out = p => p.map(([x, y, z]) => [x + s * .008, y + .003, z]);
-    b.poly(F([A, D, C, B]), color, P); const at = (u, v) => L(L(A, B, u), L(D, C, u), v);
-    b.poly(F(out([at(.09, .1), at(.05, .88), at(.475, .9), at(.455, .1)])), '#20272c', G).poly(F(out([at(.5, .1), at(.52, .9), at(.93, .88), at(.86, .1)])), '#20272c', G);
-    b.box(.006, .58, .009, s * .845, .34, -.62, '#3a3d40').box(.006, .58, .009, s * .847, .34, .38, '#3a3d40').box(.006, .46, .009, s * .845, .43, 1.12, '#3a3d40').box(.014, .012, 2.1, s * .85, .55, .25, '#6a6d70');
-    for (const q of [.2, 1.02]) b.rbox(.03, .032, .17, s * .85, .79, q, color, .012, P); b.rbox(.17, .12, .1, s * .92, .93, -.72, color, .035, P);
-    for (const z of [-1.32, 1.3]) { b.cyl(.375, .375, .05, s * .822, .3, z, '#0e0f10', 26, { rz: Math.PI / 2 }); wheel(b, s * .755, z, .315); }
-    b.rbox(.4, .135, .16, s * .55, .635, -2.02, '#dfe5e8', .045, { m: 'oyna', ry: s * -.3 }).rbox(.1, .08, .17, s * .5, .66, -2.045, '#fff6e0', .03, { m: 'lampa', ry: s * -.3 }).rbox(.17, .07, .06, s * .6, .37, -2.03, '#c9ced1', .02, { m: 'oyna', ry: s * -.35 });
-    b.rbox(.4, .17, .16, s * .57, .7, 2.055, '#7d1512', .045, { m: 'oyna', ry: s * .3 }).rbox(.12, .06, .165, s * .5, .73, 2.075, '#d8d2ca', .02, { m: 'oyna', ry: s * .3 });
-  }
-  const scr = (z0, z1, d) => { const p = [[-bw * .93, by + .03, z0], [bw * .93, by + .03, z0], [rw * .95, ry - .03, z1], [-rw * .95, ry - .03, z1]].map(([x, y, z]) => [x, y + .006, z + d * .012]); b.poly([[-bw, by, z0], [bw, by, z0], [rw, ry - .01, z1], [-rw, ry - .01, z1]][d > 0 ? 'slice' : 'reverse'](), color, P).poly(d > 0 ? p : p.reverse(), '#20272c', G); };
-  scr(zr, tr, 1); scr(zf, tf, -1);
-  b.rbox(.98, .11, .06, 0, .5, -2.1, K, .03).rbox(.6, .05, .05, 0, .655, -2.105, K, .02).box(1.3, .1, .05, 0, .33, -2.06, '#222427').box(1.36, .12, .05, 0, .32, 2.08, '#222427').cyl(.028, .028, .12, .48, .27, 2.1, '#777c80', 10, { rx: 1.57, m: 'metal' }); plate(b, 2.15, .63, 0); plate(b, -2.15, .43, Math.PI);
-  if (taxi) { b.rbox(.62, .2, .2, 0, 1.47, .2, '#e8b93a', .04, { m: 'lampa' }).sign('TAKSI', .52, .15, 0, 1.57, .31, 0, '#e8b93a', '#1c1c1e'); for (const s of [-1, 1]) for (let k = 0; k < 14; k++) b.box(.008, .06, .1, s * .85, k % 2 ? .62 : .68, -.6 + k * .1, '#1c1c1e'); }
+// Kuzov: rejada yumaloq (superellips) kontur, balandlik bo'yicha profil, g'ildirak ustida haqiqiy yoy o'yilgan
+const mixf = (a, b, t) => a + (b - a) * t, lut = (p, x) => { if (x <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { let t = (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); t = t * t * (3 - 2 * t); return mixf(p[i - 1][1], p[i][1], t); } return p[p.length - 1][1]; };
+function sheet(b, f, us, vs, c, o) { // f(u,v) -> [x,y,z]; ikki tomonga (ko'zgu) chizadi
+  for (const s of [-1, 1]) { const pos = [], ix = [], n = vs.length; for (const u of us) for (const v of vs) { const p = f(u, v); pos.push(p[0] * s, p[1], p[2]); }
+    for (let i = 0; i < us.length - 1; i++) for (let j = 0; j < n - 1; j++) { const q = i * n + j, r = q + n; s > 0 ? ix.push(q, q + 1, r, q + 1, r + 1, r) : ix.push(q, r, q + 1, q + 1, r, r + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); 
+    const N = g.attributes.normal; for (let i = 0; i < us.length; i++) for (let j = 0; j < n; j++) if (Math.abs(pos[(i * n + j) * 3]) < 1e-4) { const k = i * n + j, l = Math.hypot(N.getY(k), N.getZ(k)) || 1; N.setXYZ(k, 0, N.getY(k) / l, N.getZ(k) / l); }
+    b.add(g, 0, 0, 0, c, o); } }
+const span = (a, c, n) => Array.from({ length: n + 1 }, (_, i) => a + (c - a) * i / n);
+function shell(b, S, color) {
+  const P = { m: 'shine' }, G = { m: 'oyna' }, GL = '#1b2226', K = '#15171a', n = S.n || 6;
+  const plan = [], M = 600; for (let i = 0; i <= M; i++) { const a = i / M * Math.PI, c = Math.cos(a), s = Math.sin(a); plan.push([S.W * Math.pow(Math.abs(s), 2 / n), -S.L * Math.sign(c) * Math.pow(Math.abs(c), 2 / n)]); } plan[M][0] = 0;
+  const len = [0]; for (let i = 1; i <= M; i++) len.push(len[i - 1] + Math.hypot(plan[i][0] - plan[i - 1][0], plan[i][1] - plan[i - 1][1]));
+  const T = len[M], find = f => { for (let i = 0; i <= M; i++) if (f(plan[i])) return len[i]; return T; }, zAt = z => find(p => p[1] >= z), fx = x => find(p => p[0] >= x), rx = x => find(p => p[1] > 0 && p[0] <= x);
+  const base = s => { let i = 1; while (i < M && len[i] < s) i++; const t = Math.max(0, Math.min(1, (s - len[i - 1]) / (len[i] - len[i - 1] || 1))), p = plan[i - 1], q = plan[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [mixf(p[0], q[0], t), mixf(p[1], q[1], t), (q[1] - p[1]) / l, -(q[0] - p[0]) / l]; };
+  const inset = (y, nx, nz) => nx * nx * lut(S.side, y) + nz * nz * lut(nz < 0 ? S.front : S.rear, y), r = S.r || .06;
+  const at = (s, y, off = 0, more = 0) => { const [x, z, nx, nz] = base(s), d = off - inset(y, nx, nz) - more; return [Math.max(0, x + nx * d), y, z + nz * d]; };
+  const low = s => { const [x, z, nx] = base(s); let y = S.y0; if (nx > .8) for (const c of S.wz) { const d = S.ra * S.ra - (z - c) ** 2; if (d > 0) y = Math.max(y, S.wr + Math.sqrt(d)); } return y; };
+  const edge = s => lut(S.top, base(s)[1]);
+  const body = (s, v) => { const y1 = edge(s), y0 = low(s); if (v <= 1) return at(s, mixf(y0, y1 - r, v)); if (v <= 2) { const a = (v - 1) * Math.PI / 2; const p = at(s, y1 - r, 0, r * (1 - Math.cos(a))); p[1] = y1 - r + Math.sin(a) * r; return p; } const p = at(s, y1 - r, 0, r), t = v - 2; return [p[0] * (1 - t), y1 + S.crown * (1 - (1 - t) ** 2) * Math.max(0, Math.min(1, (S.L - Math.abs(p[2]) - .02) / .35)), p[2]]; };
+  const side = []; for (const c of S.wz) for (let i = -6; i <= 6; i++) side.push(c + S.ra * Math.sin(i / 6 * Math.PI / 2) * .999); for (const z of [-.3, .3, S.L * .93, -S.L * .93]) side.push(z);
+  const us = [...span(0, fx(S.W * .93), 7), ...side.map(zAt), ...span(rx(S.W * .93), T, 7)].sort((a, c) => a - c).filter((v, i, q) => !i || v - q[i - 1] > .004);
+  sheet(b, body, us, [0, .12, .3, .5, .7, .88, 1, 1.33, 1.66, 2, 2.25, 2.6, 3], color, P);
+  // sirtga yopishgan bo'laklar: s oralig'i va balandlik funksiyalari
+  const patch = (s0, s1, y0, y1, c, o, off = .006, k = 6) => sheet(b, (s, v) => { const t = (s - s0) / (s1 - s0), a = typeof y0 === 'function' ? y0(t) : y0, e = typeof y1 === 'function' ? y1(t) : y1; return at(s, mixf(a, e, v), off); }, span(s0, s1, k), [0, .33, .66, 1], c, o);
+  // salon
+  const C = S.cab, cab = (a, v, off = 0) => { const t = Math.min(1, v), k = v > 1 ? (v - 1) : 0, w = mixf(C.w0, C.w1, t) + .022 * Math.sin(Math.PI * t) + off, zf = mixf(C.f0, C.f1, t) - off, zr = mixf(C.r0, C.r1, t) + off, m = C.n || 5, zc = (zf + zr) / 2, L = (zr - zf) / 2, c = Math.cos(a), s = Math.sin(a), q = k <= 1 ? 1 - .07 * (1 - Math.cos(k * Math.PI / 2)) : .93 * (2 - k);
+    return [w * Math.pow(Math.abs(s), 2 / m) * q, k <= 1 ? mixf(C.y0, C.y1 - .05, t) + Math.sin(k * Math.PI / 2) * .05 : C.y1 + .025 * (1 - (2 - k) ** 2), zc - L * Math.sign(c) * Math.pow(Math.abs(c), 2 / m) * q]; };
+  const ang = (f, hi) => { let best = 0, e = 9; for (let i = 0; i <= 900; i++) { const a = i / 900 * Math.PI, p = cab(a, 0), d = Math.abs(f(p)); if ((hi ? a > 1.57 : 1) && d < e) { e = d; best = a; } } return best; };
+  const aw = x => ang(p => p[2] > (C.f0 + C.r0) / 2 ? 9 : p[0] - x * C.w0), ar = x => ang(p => p[0] - x * C.w0, 1), az = z => ang(p => p[0] < C.w0 * .7 ? 9 : p[2] - z);
+  const F = aw(.9), Q = ar(.9), as = [0, F * .4, F * .75, F, ...[...S.win.flat(), C.f0 + .16, C.r0 - .16].map(az), Q, Math.PI - (Math.PI - Q) * .75, Math.PI - (Math.PI - Q) * .4, Math.PI].sort((a, c) => a - c).filter((v, i, q) => !i || v - q[i - 1] > .003); as[as.length - 1] = Math.PI;
+  sheet(b, (a, v) => cab(a === Math.PI ? Math.PI : a, v), as, [0, .3, .6, 1, 1.35, 1.7, 2, 2.5, 3], color, P);
+  const glass = (a0, a1, v0, v1, k = 5) => sheet(b, (a, v) => cab(a, v, .006), span(a0, a1, k), [v0, mixf(v0, v1, .33), mixf(v0, v1, .66), v1], GL, G);
+  glass(0, F, .1, .97, 6); glass(Q, Math.PI, .16, .95, 6); for (const [p, q] of S.win) glass(az(p), az(q), .2, .93);
+  const p0 = az(S.win[0][0]), p1 = az(S.win[S.win.length - 1][1]); sheet(b, (a, v) => cab(a, v, .012), span(p0, p1, 8), [.165, .195], '#a7abad', { m: 'metal' });
+  // g'ildirak bo'shlig'i va g'ildiraklar
+  for (const s of [-1, 1]) for (const z of S.wz) { b.cyl(S.ra + .004, S.ra + .004, .3, s * (S.W - .2), S.wr - .15, z, '#0b0c0d', 22, { rz: Math.PI / 2 }); wheel(b, s * (S.W - .115), z, S.wr, S.tw || .19); }
+  b.box(S.W * 1.6, .1, S.L * 1.75, 0, S.y0 - .015, 0, '#101113');
+  // eshik choklari
+  for (const z of S.seams) patch(zAt(z), zAt(z + .011), S.y0 + .1, y => edge(zAt(z)) - .035, '#22262a', undefined, .002, 1);
+  patch(zAt(S.wz[0] + S.ra + .02), zAt(S.wz[1] - S.ra - .02), S.y0, S.y0 + .085, '#1d2023', undefined, .006, 4);
+  return { at, patch, zAt, fx, rx, T, edge, G, P, K };
+}
+function handles(b, S, h, zs, y, color) { for (const z of zs) { const p = h.at(h.zAt(z), y, .014); for (const s of [-1, 1]) b.rbox(.026, .03, .17, s * p[0], y - .015, z, color, .011, h.P); } }
+function car(color, taxi, hatch) {
+  const b = new Builder(), S = { L: hatch ? 1.98 : 2.14, W: .855, n: 5.4, y0: .2, r: .055, wz: hatch ? [-1.24, 1.2] : [-1.32, 1.28], wr: .315, ra: .372, crown: .035,
+    top: hatch ? [[-1.98, .72], [-1.75, .8], [-.95, .925], [.4, .95], [1.4, .985], [1.98, .97]] : [[-2.14, .7], [-1.85, .785], [-1, .915], [.4, .94], [1.5, .975], [2.14, .955]],
+    side: [[.2, .055], [.36, .02], [.6, 0], [.68, .006], [.95, .03]], front: [[.2, .1], [.34, .012], [.5, 0], [.56, .03], [.75, .12]], rear: [[.2, .1], [.36, .012], [.55, 0], [.6, .03], [.97, .05]],
+    cab: hatch ? { w0: .76, w1: .565, f0: -1.02, f1: -.2, r0: 1.8, r1: 1.4, y0: .9, y1: 1.49 } : { w0: .76, w1: .56, f0: -1.12, f1: -.22, r0: 1.66, r1: .92, y0: .89, y1: 1.44 },
+    win: hatch ? [[-.62, .16], [.24, .92], [1, 1.42]] : [[-.68, .14], [.22, .98]], seams: hatch ? [-.72, .2, 1] : [-.76, .18, 1.02] };
+  const h = shell(b, S, color), { patch, fx, rx, zAt, T, G, K } = h, L = S.L, M = { m: 'metal' };
+  // faralar: qora korpus, ichida linza, burchakdan yonboshga o'tadi
+  const f0 = fx(.4), f1 = zAt(-L + .42); patch(f0, f1, t => .575 + t * .035, t => .665 + t * .05, '#23282c', G, .007, 8); patch(mixf(f0, f1, .1), mixf(f0, f1, .42), t => .593 + t * .01, t => .652 + t * .018, '#b9c2c8', { m: 'lampa' }, .012, 4); patch(mixf(f0, f1, .5), mixf(f0, f1, .72), t => .61, t => .68, '#c5cdd2', M, .011, 3); patch(mixf(f0, f1, .8), mixf(f0, f1, .95), .625, .69, '#c9742a', G, .011, 2);
+  patch(0, fx(.36), .585, .655, K, undefined, .006, 4); for (const y of [.6, .62, .64]) patch(0, fx(.355), y, y + .006, '#5c6165', M, .012, 4); patch(0, fx(.37), .655, .664, '#a9adb0', M, .014, 4);
+  patch(0, fx(.5), t => .27, t => .37 - t * .015, K, undefined, .006, 5); for (const y of [.3, .335]) patch(0, fx(.49), y, y + .008, '#34383b', undefined, .012, 4); patch(fx(.57), fx(.72), .3, .36, '#d5dbde', M, .008, 3); patch(0, zAt(-L + .3), .2, .24, '#1d2023', undefined, .008, 8);
+  // orqa: chiroqlar, bamper, yukxona choki
+  const r1 = rx(.44), r0 = zAt(L - .34); patch(r0, r1, t => .75 - t * .02, t => .885, '#7c100e', G, .008, 8); patch(mixf(r0, r1, .5), mixf(r0, r1, .92), .755, .795, '#e4ded6', G, .013, 4); patch(mixf(r0, r1, .3), mixf(r0, r1, .92), .815, .86, '#c22218', { m: 'lampa' }, .012, 5);
+  patch(rx(.6), T, .574, .584, '#2a2e31', undefined, .003, 5); patch(rx(.62), T, .2, .285, '#1d2023', undefined, .009, 6); patch(rx(.33), T, .845, .865, '#a9adb0', M, .01, 4);
+  plate(b, h.at(T, .69, .018)[2], .7, 0); plate(b, h.at(0, .43, .02)[2], .44, Math.PI); b.cyl(.026, .026, .12, .46, .2, L - .02, '#777c80', 10, { rx: 1.57, m: 'metal' });
+  handles(b, S, h, hatch ? [.06, .86] : [.04, .88], .8, color);
+  for (const s of [-1, 1]) { b.add(new THREE.SphereGeometry(.1, 12, 8), s * .93, .985, -.72, color, { m: 'shine', sx: .95, sy: .62, sz: .6 }).box(.12, .03, .05, s * .84, .945, -.72, K).rbox(.15, .09, .012, s * .93, .94, -.655, '#4d5a62', .004, G); b.box(.02, .012, .5, s * .3, .965, -1.13, K, { ry: s * 1.2 }); }
+  if (taxi) { b.rbox(.6, .17, .18, 0, 1.465, .2, '#e0b13a', .04, { m: 'lampa' }).sign('TAKSI', .5, .13, 0, 1.55, .296, 0, '#e0b13a', '#1c1c1e'); for (let k = 0; k < 13; k++) for (const j of [0, 1]) if ((k + j) % 2) patch(zAt(-.62 + k * .11), zAt(-.51 + k * .11), .62 + j * .05, .67 + j * .05, '#1c1c1e', undefined, .012, 2); }
   return b.done(1);
 }
 // Kichik mikrofurgon
 function van(color) {
-  const b = new Builder(), P = { m: 'shine' }, G = { m: 'oyna' }, K = '#16181a';
-  b.loft([[1.78, .62, .36, 1.5, .12], [1.74, .7, .3, 1.7, .16], [1.55, .73, .27, 1.78, .17], [0, .735, .26, 1.8, .17], [-.75, .73, .26, 1.76, .17], [-1.12, .725, .27, 1.5, .17], [-1.42, .72, .28, 1.12, .16], [-1.68, .7, .3, .92, .13], [-1.78, .62, .36, .8, .1]], color, P);
-  for (const s of [-1, 1]) {
-    for (const [z0, z1, t] of [[-.95, -.3, .2], [-.2, .62, 0], [.72, 1.52, 0]]) b.poly((s > 0 ? q => q : q => q.reverse())([[s * .745, 1.06, z0], [s * .742, 1.5, z0 + t], [s * .742, 1.5, z1], [s * .745, 1.06, z1]]), '#20272c', G);
-    for (const z of [-.25, .67]) b.box(.012, 1.15, .014, s * .738, .38, z, K); b.box(.02, .03, 1.5, s * .742, .98, .75, '#5e6163'); b.rbox(.03, .035, .16, s * .75, .88, -.05, K, .012); b.rbox(.15, .17, .08, s * .84, 1.05, -.98, K, .03);
-    for (const z of [-1.08, 1.12]) { b.cyl(.33, .33, .05, s * .715, .27, z, '#0e0f10', 24, { rz: Math.PI / 2 }); wheel(b, s * .655, z, .275, .17); }
-    b.rbox(.2, .17, .06, s * .5, .64, -1.755, '#e8ecee', .03, G).rbox(.1, .3, .05, s * .6, .78, 1.77, '#8e1512', .02, G);
-  }
-  b.poly([[.62, 1.02, -1.52], [-.62, 1.02, -1.52], [-.56, 1.56, -1.06], [.56, 1.56, -1.06]].map(p => [p[0], p[1] + .02, p[2] - .035]), '#20272c', G).poly([[-.54, 1.04, 1.765], [.54, 1.04, 1.765], [.5, 1.5, 1.79], [-.5, 1.5, 1.79]], '#20272c', G);
-  b.rbox(1.42, .15, .1, 0, .3, -1.74, '#2a2c2e', .04).rbox(1.42, .15, .1, 0, .3, 1.74, '#2a2c2e', .04).box(.6, .06, .03, 0, .66, -1.79, K); plate(b, 1.81, .62, 0); plate(b, -1.81, .4, Math.PI); return b.done(1);
+  const b = new Builder(), S = { L: 1.8, W: .745, n: 8, y0: .24, r: .03, wz: [-1.1, 1.14], wr: .275, ra: .33, tw: .16, crown: .02, top: [[-1.8, .9], [-1.4, .98], [1.8, .98]], side: [[.24, .04], [.4, .01], [.7, 0], [1, .012]], front: [[.24, .06], [.36, .0], [.46, 0], [.52, .035], [1, .13]], rear: [[.24, .06], [.36, 0], [.46, 0], [.52, .03], [1, .045]],
+    cab: { w0: .728, w1: .64, f0: -1.66, f1: -1.05, r0: 1.75, r1: 1.68, y0: .93, y1: 1.8, n: 7 }, win: [[-1.3, -.36], [-.27, .6], [.69, 1.5]], seams: [-1.02, -.3, .66] };
+  const h = shell(b, S, color), { patch, fx, rx, zAt, T, G, K } = h, M = { m: 'metal' };
+  patch(fx(.36), zAt(-1.62), .6, .76, '#23282c', G, .007, 6); patch(fx(.4), fx(.6), .625, .735, '#dfe6ea', { m: 'lampa' }, .012, 4); patch(zAt(-1.72), zAt(-1.63), .63, .73, '#c9742a', G, .011, 2); patch(0, fx(.33), .64, .72, K, undefined, .006, 4); patch(0, fx(.32), .675, .685, '#8d9296', M, .012, 4);
+  patch(0, zAt(-1.5), .24, .47, '#2a2d30', undefined, .012, 8); patch(zAt(1.5), T, .24, .47, '#2a2d30', undefined, .012, 8); patch(zAt(1.66), rx(.5), .66, .95, '#7c100e', G, .008, 5); patch(zAt(1.7), rx(.53), .68, .74, '#e4ded6', G, .013, 3); patch(zAt(1.7), rx(.53), .82, .92, '#c22218', { m: 'lampa' }, .012, 3); patch(rx(.6), T, .545, .553, '#2a2e31', undefined, .003, 4);
+  patch(zAt(-.25), zAt(1.55), .86, .875, '#3a3d40', undefined, .006, 4); handles(b, S, h, [-.42, .52], .8, K);
+  plate(b, h.at(T, .66, .016)[2], .66, 0); plate(b, h.at(0, .4, .026)[2], .38, Math.PI);
+  for (const s of [-1, 1]) b.rbox(.13, .19, .07, s * .85, 1.02, -1.18, K, .03).box(.12, .025, .04, s * .77, 1.08, -1.17, K); return b.done(1);
 }
 function bus(c1, c2, num) {
   const b = new Builder(), P = { m: 'shine' }, G = { m: 'oyna' };
