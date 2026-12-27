@@ -81,14 +81,18 @@ function kengSoya(s) {
   sunF.shadow.matrix.copy(FM).multiply(FC).multiply(_fi.copy(city.matrixWorld).invert()); return 0;
 }
 const _v3 = new THREE.Vector3();
-const sky = new THREE.Mesh(new THREE.SphereGeometry(2300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() } },
-  vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 d;uniform vec3 a;uniform vec3 b;
-  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+// Bulutlar bir marta teksturaga chiziladi (har kadrda hisoblanmaydi): r - to'p bulut, g - soyasi, b - patsimon bulut
+const bulut = (() => { const rt = new THREE.WebGLRenderTarget(3072, 768, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); rt.texture.wrapS = THREE.RepeatWrapping; const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 u;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-  float fb(vec2 p){float v=0.,w=.5;for(int i=0;i<6;i++){v+=w*n2(p);p=p*2.03+vec2(1.7,9.2);w*=.5;}return v;}
+  float fb(vec2 p){float v=0.,w=.5;for(int i=0;i<7;i++){v+=w*n2(p);p=p*2.03+vec2(1.7,9.2);w*=.5;}return v;}
+  void main(){float a=u.x*6.2831853,e=u.y*1.5707963;vec3 n=vec3(cos(e)*cos(a),sin(e),cos(e)*sin(a));vec2 p=n.xz/(n.y+.18)*1.15;float f=fb(p+fb(p*.8)*.6),k=smoothstep(.60,.92,f)*smoothstep(.03,.3,n.y),sh=smoothstep(.45,.9,fb(p+vec2(.12,-.08)));vec2 r=vec2(p.x*.55+p.y*.35,p.y*2.6-p.x*1.1)*1.3;float c=smoothstep(.50,.86,fb(r+fb(p*2.1)*1.4))*smoothstep(.08,.5,n.y);gl_FragColor=vec4(k,sh,c,1.);}` });
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(); q.frustumCulled = false; s.add(q); renderer.setRenderTarget(rt); renderer.render(s, new THREE.Camera()); renderer.setRenderTarget(null); m.dispose(); return rt.texture; })();
+const sky = new THREE.Mesh(new THREE.SphereGeometry(2300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, t: { value: bulut } },
+  vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec3 d;uniform vec3 a;uniform vec3 b;uniform sampler2D t;
   void main(){vec3 n=normalize(d);vec3 c=mix(b,a,pow(smoothstep(-.02,.52,n.y),.62));
-  if(n.y>.02){vec2 p=n.xz/(n.y+.18)*1.15;float f=fb(p+fb(p*.8)*.6),k=smoothstep(.60,.92,f)*smoothstep(.03,.3,n.y),sh=smoothstep(.45,.9,fb(p+vec2(.12,-.08)));c=mix(c,mix(vec3(1.02),b*.82,sh*.75),k*.8);}
+  if(n.y>.02){vec3 q=texture2D(t,vec2(atan(n.z,n.x)/6.2831853,asin(n.y)/1.5707963)).rgb;c=mix(c,mix(vec3(1.02),b*.82,q.g*.75),q.r*.8);c=mix(c,vec3(1.03),q.b*.42);}
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
