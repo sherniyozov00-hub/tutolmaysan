@@ -140,8 +140,8 @@ def nest(n,seed,ust,bel,dev,sh,wp,gm):
             f.shadow(x+wp,y+3.3,2.4-wp,.12,.6)
     for i in range(4): f.rect(i*2.4,0,wp,10.8,ust,9);f.shadow(i*2.4+wp,0,.14,10.8,.5)
     f.rect(0,0,9.6,.42,bel,12);f.shadow(0,10.5,9.6,.3,.55);f.save(n,gm=gm)
-nest('nestK',19,'#c3c6cd','#dcdee2','#4a4f55','#70757a',.26,.42)
-nest('nestJ',20,'#ab9c8f','#d2c5b8','#3b3835','#414a52',.62,.42)
+nest('nestK',19,'#c3c6cd','#dcdee2','#646a70','#8b8f92',.26,.42)
+nest('nestJ',20,'#ab9c8f','#d2c5b8','#4a4642','#565d63',.62,.42)
 # Nest One yuqori shaftlari: och kulrang-moviy silliq to'r, bir ustunida to'q lodjiyalar
 f=F(9.6,10.8,1280,1440,'#7f8894',26)
 for j in range(6):

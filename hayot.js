@@ -1,11 +1,11 @@
 // Shahar hayoti: qo'shni qatorlarda oqib turgan mashinalar va yo'lakdagi odamlar. O'yinchiga tegmaydi.
 const traffic = [], walkers = [];
-function lifeStart() {
+function lifeStart(issit, holat) {
   const pool = [...VEH.sedan, ...VEH.sedan, ...VEH.van, buses[0], buses[2]];
   for (let i = 0; i < 9; i++) { const m = pool[Math.floor(hash(i * 3.3) * pool.length)](); m.visible = false; city.add(m); traffic.push({ m, s: -999, l: 0, v: 0 }); }
   // yo'lovchilar keyinroq yuklanadi: tanasi umumiy, kiyim tusi har xil
   const who = [['yigit', 'm07'], ['qiz', 'f07', '#e9eef6'], ['yigit', 'm20', '#c9c2b4'], ['qiz', 'f05'], ['yigit', 'm10', '#c4cbd6'], ['qiz', 'f01'], ['yigit', 'm06', '#b9c4cf'], ['qiz', 'f04'], ['yigit', 's04'], ['qiz', 's02', '#e8dccb'], ['yigit', 'm07', '#a9b4c4'], ['qiz', 'f07', '#d9c2b8']];
-  setTimeout(async () => { for (const [t, id, tus] of who) { const p = person(t); try { await p.show(id, null, 0, tus || 1); } catch (e) { continue; } p.g.visible = false; p.pose("idle", 0); p.g.updateMatrixWorld(true); p.g.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingSphere(); o.boundingSphere.radius *= 1.6; o.frustumCulled = true; } }); city.add(p.g); walkers.push({ p, on: 0, n: walkers.length, s: -999, v: 0, t: Math.random() * 6 }); await new Promise(r => setTimeout(r, 60)); } }, 2500);
+  setTimeout(async () => { for (const [t, id, tus] of who) { const p = person(t); try { await p.show(id, null, 0, tus || 1); } catch (e) { continue; } p.g.visible = false; p.pose("idle", 0); p.g.updateMatrixWorld(true); p.g.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingSphere(); o.boundingSphere.radius *= 1.6; o.frustumCulled = true; } }); await issit(p.g, 1); city.add(p.g); walkers.push({ p, on: 0, n: walkers.length, s: -999, v: 0, t: Math.random() * 6 }); await new Promise(r => setTimeout(r, holat() === 'run' ? 1800 : 120)); } }, 1200); // o'yin ketayotgan bo'lsa, sekin-sekin
 }
 const _sf = {}, suvda = (s, l) => { RT.at(s, _sf); const x = _sf.x + Math.cos(_sf.h) * l, z = _sf.z + Math.sin(_sf.h) * l; for (const [a, b] of [[0, 0], [1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) if (ichida(KOL(), x + a, z + b)) return true; return false; };
 function life(dt, s, sp) {
