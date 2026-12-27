@@ -113,7 +113,7 @@ for (const k in ZONES[0].env) env[k] = ZONES[0].env[k].clone ? ZONES[0].env[k].c
 // Kunduz va kech: menyudagi tugma almashtiradi
 function vaqt(k) { S.kech = k; NUR.value = k ? 1 : 0; MAT.nurd.visible = MAT.arx.visible = k; sky.material.uniforms.k.value = k ? 1 : 0; if (forest.uzoqM) forest.uzoqM.color.set(k ? '#6a7390' : '#ffffff'); }
 function light(z, f) {
-  if (S.kech) z = { env: z.env === MALLENV ? KECHMALL : KECH };
+  HNUR.value = S.kech && z.env !== MALLENV ? 1 : 0; if (S.kech) z = { env: z.env === MALLENV ? KECHMALL : KECH };
   for (const k in env) if (env[k].isColor) env[k].lerp(z.env[k], f); else env[k] += (z.env[k] - env[k]) * f;
   sky.material.uniforms.a.value.copy(env.top); sky.material.uniforms.b.value.copy(env.bot); scene.fog.color.copy(env.bot);
   sun.color.copy(env.sun); sun.intensity = env.si; hemi.color.copy(env.hs); hemi.groundColor.copy(env.hg); hemi.intensity = env.hi; skyline.material.color.copy(env.sil); skyline.visible = false; for (const [m, k] of NIGHT) m.emissiveIntensity = (m.userData.e0 ??= m.emissiveIntensity) + env.lm * k; renderer.toneMappingExposure = env.ex; scene.environment = ENVS[z.env === MALLENV || z.env === KECHMALL ? 1 : z.env === KECH ? 2 : 0];
@@ -272,7 +272,7 @@ function step(dt) {
   }
   VAQT.value = time % 1000; sparkStep(dt);
   stream(S0 + dist); const zn = inMall(S0 + dist + 4) ? { id: 'mall', name: 'City Mall', env: MALLENV } : zoneOf(S0 + dist), nm = RT.sec(S0 + dist + 10)[1];
-  if (zn.id !== zoneNow.id) { zoneNow = zn; if (mode === 'run') toast(zn.name); } if (zn.id === 'mall') { if (street !== zn.name) $('st').textContent = street = zn.name; } else if (nm && nm !== street) { street = nm; $('st').textContent = /Mall/.test(nm) ? '' : nm.replace(/'/g, '‘'); } light(zoneNow, Math.min(1, dt * (zn.id === 'mall' ? 5 : 1.9)));
+  if (zn.id !== zoneNow.id) { zoneNow = zn; if (mode === 'run') toast(zn.name); } if (zn.id === 'mall') { if (street !== zn.name) $('st').textContent = street = zn.name; } else if (nm && nm !== street) { street = nm; $('st').textContent = /Mall/.test(nm) ? '' : nm.replace(/'/g, '‘'); } light(zn, Math.min(1, dt * (zn.id === 'mall' ? 5 : 1.9)));
   obs = obs.filter(o => o.s + o.len / 2 > dist - 12 || (city.remove(o.m), false));
 }
 // Tanga yig'ilgan sari gilam o'lchagichi to'ladi, to'lsa qahramon uchib ketadi

@@ -14,8 +14,8 @@ const ZONES = [
 ];
 const inMall = s => { const r = RT.wrap(s); return r > RT.m0 - 1 && r < RT.m1 + 1; };
 // Kechqurun: quyosh botgan payt, chiroqlar va derazalar yonadi
-const KECH = { top: '#14224a', bot: '#c98f7f', sun: '#ffb98a', si: 1.25, hs: '#9aaadb', hg: '#8c7664', hi: 3.0, sil: '#5a5a78', lm: 1, ex: 1.2 }, KECHMALL = { top: '#14224a', bot: '#c98f7f', sun: '#ffdcae', si: .7, hs: '#ffe6c2', hg: '#c0a078', hi: 1.5, sil: '#5a5a78', lm: .8, ex: .98 };
-const MALLENV = { top: '#3f7cc0', bot: '#e0dccf', sun: '#ffe9c8', si: 1.0, hs: '#fff0d6', hg: '#cdb48e', hi: 1.75, sil: '#d9d2c5', lm: .5, ex: .98 };
+const KECH = { top: '#14224a', bot: '#c98f7f', sun: '#ffb98a', si: 1.25, hs: '#9aaadb', hg: '#8c7664', hi: 3.0, sil: '#5a5a78', lm: 1, ex: 1.2 }, KECHMALL = { top: '#14224a', bot: '#c98f7f', sun: '#ffe2ba', si: 1.3, hs: '#ffedd2', hg: '#d6b78c', hi: 2.3, sil: '#5a5a78', lm: .6, ex: 1.04 };
+const MALLENV = { top: '#3f7cc0', bot: '#e0dccf', sun: '#fff0dc', si: 1.9, hs: '#fff7ec', hg: '#dccbb2', hi: 2.35, sil: '#d9d2c5', lm: .5, ex: 1.08 };
 
 function route(d) {
   const P = d.route, n = P.length / 2, st = d.step, L = (n - 1) * st, lp = d.loop * st, H = new Float32Array(n), K = new Float32Array(n);
