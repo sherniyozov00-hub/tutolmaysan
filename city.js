@@ -198,7 +198,7 @@ function stream(s, all) {
   if (all) { for (const g of want) if (!parts.has(g)) { const o = part(g); if (o) parts.set(g, o); } qurG = null; }
   else { if (qurG && !want.includes(qurG.g)) qurG = null; if (!qurG) for (const g of want) if (!parts.has(g)) { qurG = { g, G: partG(g) }; break; } if (qurG) { const t0 = performance.now(); let r; do r = qurG.G.next(); while (!r.done && performance.now() - t0 < 3); if (r.done) { if (r.value) parts.set(qurG.g, r.value); qurG = null; } } }
   const k = Math.floor(w / 20); if (k !== curSec || all) { curSec = k; const f = RT.at(s + 22, {}); forest.fill(treesAll(), f.x, f.z, f.h); }
-  const im = w > RT.m0 - 230 && w < RT.m1 + 30; const zc = im ? RT.loc(w)[1] : 0, ayl = im && Math.abs(zc) < AYL.R + 1 && w > RT.m0 && w < RT.m1; if (KON.length) konYur(w, zc, im, WIND.value); if (im) zina.yur(WIND.value, zc); zina.g.visible = im; for (const g of zallar) g.visible = im && (ayl ? Math.abs(g.z - zc) < (g.uz ? 90 : 300) : g.z > zc - (g.ort || (g.uz ? 46 : 26)) && g.z < zc + (g.uz || 300));
+  const im = w > RT.m0 - 230 && w < RT.m1 + 30; const zc = im ? RT.loc(w)[1] : 0, ayl = im && Math.abs(zc) < AYL.R + 1 && w > RT.m0 && w < RT.m1; if (KON.length) konYur(w, zc, im, WIND.value); if (im) zina.yur(WIND.value, zc); zina.g.visible = im; for (const g of zallar) g.visible = im && (ayl ? Math.abs(g.z - zc) < (g.uz ? 90 : 300) : g.z > zc - (g.ort || (g.uz ? 46 : 26)) && g.z < zc + (g.uz || 300) && (w > RT.m0 - 24 || g.z < (g.uz ? -20 : 50)));
 }
 async function buildCity(data) {
   CD = data; RT = route(CD); for (const z of ZONES) z.pl = z.pl.map(([n, s]) => ({ n, s })); zalAylana(CD); groundAll(CD);
