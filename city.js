@@ -3,7 +3,7 @@
 const city = new THREE.Group(); let CD, RT;
 const SEC = 40, GRP = 80, hash = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
-const day = { top: '#4a82bd', bot: '#cfdfec', sun: '#ffe8c8', si: 3.8, hs: '#cbd8e6', hg: '#a0968a', hi: 2.05, sil: '#b3c0c9', lm: 0, ex: 1.14 };
+const day = { top: '#4a82bd', bot: '#cfdfec', sun: '#ffe8c8', si: 3.75, hs: '#d2dce6', hg: '#aaa094', hi: 2.5, sil: '#b3c0c9', lm: 0, ex: 1.1 };
 const ZONES = [
   { id: 'city', name: 'Gulobod ko‘chasi', a: 0, start: 6, pl: [['Gulobod', 150], ['Bog‘ kirishi', 330], ['Park in Mall', 455]], env: { ...day } },
   { id: 'mall', name: 'Tashkent City Mall', a: 505, start: 604, pl: [['Summit minorasi', 640], ['City Mall atriumi', 750], ['Janubiy maydon', 925]], env: { ...day } },
@@ -136,6 +136,11 @@ function streetPart(b, s0, s1) { // yugurish yo'li: qoplama, bordyur, yo'lak, ch
     if (!th) {
       const W = L + Rr, xs = [-LANE / 2, LANE / 2]; for (let x = -4.6; x > -L + 2; x -= 3.6) xs.push(x); for (let a = s; a < e; a += 6) if (!RT.cross(a) && !RT.cross(a + 3)) for (const x of xs) strip(x - .065, x + .065, .035, 'suvoq', '#e4e2da', a, a + 3);
       if (W > 10) for (let a = s; a < e; a += 4) if (!RT.cross(a)) { strip(Lf(.3), Lf(.42), .035, 'suvoq', '#e4e2da', a, a + 4); strip(Rf(-.42), Rf(-.3), .035, 'suvoq', '#e4e2da', a, a + 4); }
+      // yo'lning hayoti: yangi asfalt yamoqlari, bitum quyilgan yoriqlar, chorraha oldida o'q belgilar
+      const YER = (d, l, f) => { const v = RT.at(s + d, {}); if (RT.cross(s + d) || inMall(s + d)) return; b.at(v.x + Math.cos(v.h) * l, v.z + Math.sin(v.h) * l, -v.h, .026); f(); b.at(); };
+      for (let i = 0; i < 2; i++) if (hash(s * 3.3 + i * 17) < .55) { const w = 1 + hash(s + i * 5) * 1.5, d = 1.6 + hash(s * 2 + i) * 3.4, l = -L + 2 + hash(s * 9 + i * 3) * (W - 4); YER(6 + i * 17 + hash(s + i) * 8, l, () => { b.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), 0, 0, 0, ['#cdd2d9', '#d8dce2', '#f4f6f8'][Math.floor(hash(s + i * 7) * 3)], { m: 'asph' }); for (const [x, z, W2, D2] of [[0, d / 2, w + .08, .06], [0, -d / 2, w + .08, .06], [w / 2, 0, .06, d], [-w / 2, 0, .06, d]]) b.add(new THREE.PlaneGeometry(W2, D2).rotateX(-Math.PI / 2), x, .002, z, '#b4b9c1', { m: 'asph' }); }); }
+      if (hash(s * 1.9) < .7) { const uz = hash(s * 4.1) < .5; let x = 0, z = 0, h = uz ? hash(s) * .5 - .25 : 1.35; const l0 = uz ? -1.15 + hash(s * 6) * 2.3 : -L + .8, n = uz ? 34 : Math.floor((W - 2) / .3); YER(12 + hash(s * 8) * 14, l0, () => { for (let i = 0; i < n; i++) { h += (hash(s + i * 3.7) - .5) * 1.7; h += ((uz ? 0 : 1.5) - h) * .3; const nx = x + Math.sin(h) * .3, nz = z - Math.cos(h) * .3, w = .009 + hash(i + s) * .013, px = Math.cos(h) * w, pz = Math.sin(h) * w; b.poly([[x - px, 0, z - pz], [x + px, 0, z + pz], [nx + px, 0, nz + pz], [nx - px, 0, nz - pz]], '#9a9fa7', { m: 'asph' }); x = nx; z = nz; } }); }
+      for (let d = 0; d < SEC; d += 4) if (!RT.cross(s + d) && RT.cross(s + d + 22) && !RT.cross(s + d + 18) && RT.curve(s + d - 4, s + d + 8) < 1 / 80) for (const x of [0, LANE]) YER(d + 4, x, () => { const O = { m: 'suvoq' }, A = '#e4e2da', y = .01; b.poly([[-.075, y, 1.6], [.075, y, 1.6], [.075, y, -.7], [-.075, y, -.7]], A, O).poly([[-.3, y, -.7], [.3, y, -.7], [0, y, -1.9]], A, O); if (x) b.poly([[.62, y, .22], [.55, y, .05], [.075, y, .5], [.075, y, .75]], A, O).poly([[1.05, y, -.18], [.46, y, -.22], [.42, y, .42]], A, O); });
       // eski ta'mir yamoqlari va lyuklar
       if (hash(s * 7) < .6) { const f = RT.at(s + 13, {}), x = -L + 1.5 + hash(s * 5) * (W - 3); b.at(f.x + Math.cos(f.h) * x, f.z + Math.sin(f.h) * x, -f.h, .02); b.cyl(.36, .36, .02, 0, 0, 0, '#5a5a58', 28, { m: 'gran' }); b.at(); }
     } else for (const x of [-LANE / 2, LANE / 2]) strip(x - (qz ? .035 : .1), x + (qz ? .035 : .1), .032, qz ? 'suvoq' : 'gran', qz ? '#d8bdb4' : '#cfcac0', s, e, 1);
