@@ -122,28 +122,33 @@ for j in range(4):
     for i in range(6): x,y=i*1.5,j*3.6;f.glass(x+.02,y+.95,1.46,2.6,'#55646a',vr=.12,curt=.06);f.glass(x+.02,y+.05,1.46,.86,'#86a5a9',vr=.06,curt=0,room=0)
     f.rect(0,j*3.6-.02,9,.06,'#3d5058',1,.4);f.rect(0,j*3.6+.9,9,.05,'#3d5058',1,.4)
 f.save('aloqaC',gm=.68)
-# Nest One: kulrang ramka, oynalar, balkon bo'laklari
-f=F(9.6,14.4,1152,1728,'#bcbdc3',19)
-for j in range(4):
+# Nest One: uch qavatli guruhlar - tik ustunlar, har 3 qavatda och gorizontal belbog', ayrim oraliqda balkon
+def nest(n,seed,ust,bel,dev,sh,wp,gm):
+    f=F(9.6,10.8,1280,1440,dev,seed)
     for i in range(4):
-        x,y=i*2.4,j*3.6;bal=i==2
-        f.rect(x+.16,y+.12,2.1,3.3,'#3a424c',-3)
-        for a in range(2): f.glass(x+.22+a*1.02,y+1.0,.96,2.36,'#5c656e',vr=.16,curt=.22);f.glass(x+.22+a*1.02,y+.18,.96,.76,'#8b9099',vr=.05,curt=0,room=0)
-        if bal: f.rect(x+.16,y+1.05,2.1,2.35,'#20262c',-12);f.rect(x+.16,y+.3,2.1,.95,'#9ba1aa',4);f.shadow(x+.16,y+3.0,2.1,.4,.5)
-        f.shadow(x+.16,y+3.32,2.1,.1,.6)
-    f.rect(0,j*3.6-.05,9.6,.15,'#cfd0d5',3)
-for i in range(4): f.rect(i*2.4-.03,0,.2,14.4,'#d2d3d8',5);f.shadow(i*2.4+.17,0,.07,14.4,.6)
-f.save('nestK',gm=.42)
-# Nest One jigarrang qismi: tik pilyastr, ikki qavatli tor oynalar
-f=F(9.6,14.4,1152,1728,'#93857b',20)
-for j in range(2):
-    for i in range(6):
-        x,y=i*1.6,j*7.2;f.rect(x+.42,y+.35,.86,6.5,'#2a2a2c',-8)
-        for a in range(2): f.glass(x+.46,y+.55+a*3.25,.78,2.7,'#4a525b',vr=.16,curt=.22)
-        f.rect(x+.42,y+3.3,.86,.5,'#7d6f66',-2);f.shadow(x+.42,y+6.65,.86,.2,.5)
-    f.rect(0,j*7.2-.1,9.6,.3,'#a89a90',4);f.shadow(0,j*7.2-.2,9.6,.1,.6)
-for i in range(6): f.rect(i*1.6-.12,0,.3,14.4,'#a3958b',9);f.shadow(i*1.6+.18,0,.08,14.4,.6)
-f.save('nestJ',gm=.42)
+        x=i*2.4
+        for j in range(3):
+            y=j*3.6;bal=(i==2);f.rect(x+wp,y+.0,2.4-wp,3.6,dev,-4);p=(2.4-wp-.06)/2
+            if bal:
+                f.rect(x+wp,y+1.05,2.4-wp,2.3,'#171c21',-14);f.glass(x+wp+.1,y+1.1,1.0,2.15,sh,z=-14,vr=.1,curt=.3);f.rect(x+wp,y+.10,2.4-wp,.98,'#a4a9ae',3);f.rect(x+wp,y+1.04,2.4-wp,.06,'#d8dadb',4);f.shadow(x+wp,y+2.9,2.4-wp,.45,.45)
+            else:
+                for a in range(2): f.glass(x+wp+.03+a*(p+.03),y+.62,p-.02,2.72,sh,vr=.18,curt=.22);f.rect(x+wp+.03+a*(p+.03),y+1.02,p-.02,.05,'#59616a',-3)
+                f.rect(x+wp,y+.06,2.4-wp,.54,'#6f7780' if wp<.4 else '#5d5751',-3)
+            f.shadow(x+wp,y+3.3,2.4-wp,.12,.6)
+    for i in range(4): f.rect(i*2.4,0,wp,10.8,ust,9);f.shadow(i*2.4+wp,0,.14,10.8,.5)
+    f.rect(0,0,9.6,.42,bel,12);f.shadow(0,10.5,9.6,.3,.55);f.save(n,gm=gm)
+nest('nestK',19,'#c3c6cd','#dcdee2','#4a4f55','#70757a',.26,.42)
+nest('nestJ',20,'#ab9c8f','#d2c5b8','#3b3835','#414a52',.62,.42)
+# Nest One yuqori shaftlari: och kulrang-moviy silliq to'r, bir ustunida to'q lodjiyalar
+f=F(9.6,10.8,1280,1440,'#7f8894',26)
+for j in range(6):
+    for i in range(8):
+        x,y=i*1.2,j*1.8;f.glass(x+.03,y+.03,1.14,1.74,['#a3a3a2','#959697'][(i+j)%2],vr=.10,curt=.06,room=.2)
+for j in range(3):
+    for i in (3,4): x,y=i*1.2,j*3.6;f.rect(x+.04,y+1.2,1.12,2.0,'#1b2128',-12);f.rect(x+.04,y+1.2,1.12,.07,'#c2c7cd',3);f.glass(x+.1,y+1.95,1.0,1.15,'#4d5763',z=-12,vr=.2,curt=.3)
+for i in range(9): f.rect(i*1.2-.02,0,.05,10.8,'#a9b1ba',2,.4)
+for j in range(7): f.rect(0,j*1.8-.02,9.6,.05,'#a9b1ba',2,.4)
+f.save('nestG',gm=.38)
 # Boulevard: klassik fasad - pilyastr, sandrik, ravoqli oynalar, gipschi naqsh
 W,H=1920,2112;f=F(12,13.2,W,H,'#e2d9c7',22);K=W/12;yy,xx=np.mgrid[0:H,0:W].astype(np.float32);X=xx/K;Y=(H-yy)/K
 def arch(cx,y0,w,h,col,z,glass=False): # yarim doira tepali shakl
@@ -260,5 +265,5 @@ import glob,os
 for n in('summit','hilton','nest','panj'):
     for e in('','_n','_r'):
         if os.path.exists(O+n+e+'.webp'): os.remove(O+n+e+'.webp')
-fs=['summitN','summitG','jw','turar','hiltonG','tor','sqb','lamel','qora','aloqaC','nestK','nestJ','blvd','slab19','park8','foye','uchbur','reyka','girih'];print({n:[os.path.getsize(O+n+e+'.webp')//1000 for e in('','_n','_r')] for n in fs})
+fs=['summitN','summitG','jw','turar','hiltonG','tor','sqb','lamel','qora','aloqaC','nestK','nestJ','nestG','blvd','slab19','park8','foye','uchbur','reyka','girih'];print({n:[os.path.getsize(O+n+e+'.webp')//1000 for e in('','_n','_r')] for n in fs})
 cv2.imwrite('/home/claude/t/tx.png',np.vstack([np.hstack([cv2.resize(cv2.imread(O+n+'.webp')[-1000:,:1000],(620,620)) for n in fs[k:k+8]]) for k in(0,8)]))
