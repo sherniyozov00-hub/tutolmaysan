@@ -2,7 +2,7 @@
 const traffic = [], walkers = [], mallik = [];
 function lifeStart(issit, holat) {
   const pool = [...VEH.sedan, ...VEH.sedan, ...VEH.van, buses[0], buses[2]];
-  for (let i = 0; i < 9; i++) { const m = pool[Math.floor(hash(i * 3.3) * pool.length)](); m.visible = false; city.add(m); traffic.push({ m, s: -999, l: 0, v: 0 }); }
+  for (let i = 0; i < 9; i++) { const m = pool[Math.floor(hash(i * 3.3) * pool.length)](); { const b = new Builder(), N = { m: 'nurd', own: [1, 1] }; b.add(new THREE.PlaneGeometry(4.2, 11).rotateX(-Math.PI / 2), 0, .05, -7.4, '#c9bfa6', N).add(new THREE.PlaneGeometry(3.4, 3.2).rotateX(-Math.PI / 2), 0, .05, 3.2, '#5a120c', N); for (const x of [-.68, .68]) b.add(new THREE.PlaneGeometry(.9, .7), x, .86, 2.52, '#c8261a', N); m.add(b.done()()); } m.visible = false; city.add(m); traffic.push({ m, s: -999, l: 0, v: 0 }); }
   // yo'lovchilar keyinroq yuklanadi: tanasi umumiy, kiyim tusi har xil
   const who = [['yigit', 'm07'], ['qiz', 'f07', '#e9eef6'], ['yigit', 'm20', '#c9c2b4'], ['qiz', 'f05'], ['yigit', 'm10', '#c4cbd6'], ['qiz', 'f01'], ['yigit', 'm06', '#b9c4cf'], ['qiz', 'f04'], ['yigit', 's04'], ['qiz', 's02', '#e8dccb'], ['yigit', 'm07', '#a9b4c4'], ['qiz', 'f07', '#d9c2b8'],
     ['yigit', 'm20', '#8fa0b0'], ['qiz', 'f05', '#e6c9c0'], ['yigit', 'm10', '#b39a86'], ['qiz', 'f01', '#c9d6c4'], ['yigit', 'm06', '#e2d8c6'], ['qiz', 'f04', '#c6cfe2'], ['yigit', 's04', '#d8c9b9'], ['qiz', 's02', '#c0b4cc'], ['yigit', 'm07', '#d9d3c4'], ['qiz', 'f07', '#b9c9d9'], ['yigit', 'm10', '#e0d2be'], ['qiz', 'f05', '#cfd8dc']]; // oxirgi 12 kishi - mall ichida

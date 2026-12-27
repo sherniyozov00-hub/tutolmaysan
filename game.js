@@ -63,17 +63,17 @@ function music() {
 
 // ---------- Sahna ----------
 const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-const DPR = devicePixelRatio || 1, top = () => S.soft ? Math.min(DPR, 1.6) : Math.min(DPR, 3); let ratio = top(); renderer.setPixelRatio(ratio);
+const DPR = devicePixelRatio || 1, top = () => S.soft ? Math.min(DPR, 1.6) : Math.min(DPR, YENGIL ? 2 : 3); let ratio = top(); renderer.setPixelRatio(ratio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .25, 2600); scene.fog = new THREE.Fog('#c3dbee', 380, 2600);
 const hemi = new THREE.HemisphereLight('#fff', '#ccc', 1.6), sun = new THREE.DirectionalLight('#fff', 2.4); scene.add(hemi, sun, sun.target);
-sun.position.set(-13, 21, 6); sun.target.position.set(0, 0, -9); sun.castShadow = true; sun.shadow.mapSize.set(3072, 3072); sun.shadow.bias = -.0005; sun.shadow.normalBias = .035; sun.shadow.radius = 2.5;
+sun.position.set(-13, 21, 6); sun.target.position.set(0, 0, -9); sun.castShadow = true; sun.shadow.mapSize.set(YENGIL ? 2048 : 3072, YENGIL ? 2048 : 3072); sun.shadow.bias = -.0005; sun.shadow.normalBias = .035; sun.shadow.radius = 2.5;
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 46, bottom: -11, near: 1, far: 90 });
 // Keng soya: shahar bilan birga qotgan, 12 metrda bir marta qayta chiziladi
-const sunF = new THREE.DirectionalLight('#000', 1); scene.add(sunF, sunF.target); sunF.castShadow = true; sunF.shadow.autoUpdate = false; sunF.shadow.mapSize.set(3072, 3072); sunF.shadow.bias = -.0006; sunF.shadow.normalBias = .12; sunF.shadow.radius = 1.6;
+const sunF = new THREE.DirectionalLight('#000', 1); scene.add(sunF, sunF.target); sunF.castShadow = true; sunF.shadow.autoUpdate = false; sunF.shadow.mapSize.set(YENGIL ? 2048 : 3072, YENGIL ? 2048 : 3072); sunF.shadow.bias = -.0006; sunF.shadow.normalBias = .12; sunF.shadow.radius = 1.6;
 Object.assign(sunF.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 620 });
 const FM = new THREE.Matrix4(), FC = new THREE.Matrix4(), _fi = new THREE.Matrix4(); let fs = -1e9, fn = 0, fk = 0;
-const YOQ = () => YOQ.s ||= new Set([MAT.oynaT, MAT.suvJ, MAT.glow, MAT.sign, MAT.gran, MAT.brus, MAT.asph, MAT.suv, MAT.led, MAT.pol, MAT.polH, MAT.polM, MAT.ot, MAT.vitrina]);
+const YOQ = () => YOQ.s ||= new Set([MAT.oynaT, MAT.suvJ, MAT.glow, MAT.sign, MAT.gran, MAT.brus, MAT.asph, MAT.rezina, MAT.suv, MAT.led, MAT.pol, MAT.polH, MAT.polM, MAT.ot, MAT.vitrina]);
 function kengSoya(s) {
   city.updateMatrixWorld(true); const n = city.children.length; fk++;
   if (Math.abs(s - fs) > 12 || (n !== fn && fk > 20)) { fs = s; fn = n; fk = 0; const on = []; city.traverse(e => { if (e.isMesh && !e.castShadow && e.visible && !YOQ().has(e.material) && !e.userData.soyasiz) { e.castShadow = true; on.push(e); } });
@@ -88,11 +88,11 @@ const bulut = (() => { const rt = new THREE.WebGLRenderTarget(3072, 768, { minFi
   float fb(vec2 p){float v=0.,w=.5;for(int i=0;i<7;i++){v+=w*n2(p);p=p*2.03+vec2(1.7,9.2);w*=.5;}return v;}
   void main(){float a=u.x*6.2831853,e=u.y*1.5707963;vec3 n=vec3(cos(e)*cos(a),sin(e),cos(e)*sin(a));vec2 p=n.xz/(n.y+.18)*1.15;float f=fb(p+fb(p*.8)*.6),k=smoothstep(.60,.92,f)*smoothstep(.03,.3,n.y),sh=smoothstep(.45,.9,fb(p+vec2(.12,-.08)));vec2 r=vec2(p.x*.55+p.y*.35,p.y*2.6-p.x*1.1)*1.3;float c=smoothstep(.50,.86,fb(r+fb(p*2.1)*1.4))*smoothstep(.08,.5,n.y);gl_FragColor=vec4(k,sh,c,1.);}` });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(); q.frustumCulled = false; s.add(q); renderer.setRenderTarget(rt); renderer.render(s, new THREE.Camera()); renderer.setRenderTarget(null); m.dispose(); return rt.texture; })();
-const sky = new THREE.Mesh(new THREE.SphereGeometry(2300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, t: { value: bulut } },
+const sky = new THREE.Mesh(new THREE.SphereGeometry(2300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, t: { value: bulut }, k: { value: 0 } },
   vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 d;uniform vec3 a;uniform vec3 b;uniform sampler2D t;
-  void main(){vec3 n=normalize(d);vec3 c=mix(b,a,pow(smoothstep(-.02,.52,n.y),.62));
-  if(n.y>.02){vec3 q=texture2D(t,vec2(atan(n.z,n.x)/6.2831853,asin(n.y)/1.5707963)).rgb;c=mix(c,mix(vec3(1.02),b*.82,q.g*.75),q.r*.8);c=mix(c,vec3(1.03),q.b*.42);}
+  fragmentShader: `varying vec3 d;uniform vec3 a;uniform vec3 b;uniform sampler2D t;uniform float k;
+  void main(){vec3 n=normalize(d);vec3 c=mix(b,a,pow(smoothstep(-.02,.52,n.y),.62));float g=0.;if(k>.5){g=max(0.,dot(normalize(vec3(n.x,0.,n.z)),vec3(-.62,0.,-.78)));c=mix(b,vec3(.30,.27,.46),smoothstep(-.02,.20,n.y));c=mix(c,a,smoothstep(.12,.62,n.y));c+=vec3(1.,.42,.14)*pow(g,3.)*.62*(1.-smoothstep(0.,.30,n.y));vec2 q=vec2(atan(n.z,n.x)*70.,n.y*90.),i=floor(q),f=fract(q)-.5;float h=fract(sin(dot(i,vec2(12.98,78.23)))*43758.5);c+=smoothstep(.985,1.,h)*smoothstep(.16,.02,length(f))*smoothstep(.25,.6,n.y)*.8;}
+  if(n.y>.02){vec3 q=texture2D(t,vec2(atan(n.z,n.x)/6.2831853,asin(n.y)/1.5707963)).rgb;vec3 w=k>.5?mix(vec3(.34,.30,.44),vec3(1.05,.55,.38),(1.-smoothstep(.02,.42,n.y))*(.35+.65*g)):vec3(1.02);c=mix(c,mix(w,k>.5?w*.55:b*.82,q.g*.75),q.r*.8);c=mix(c,w,q.b*.42);}
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -105,15 +105,18 @@ const skyline = (() => {
 })();
 function size() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 68 : 52; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
-renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); save(); location.reload(); }); // telefon videoxotirani olib qo'ysa, o'yin qayta ochiladi
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); save(); XOT.y('tutol-yengil', '1'); location.reload(); }); // telefon videoxotirani olib qo'ysa, o'yin qayta ochiladi
 
 const env = {}, C = v => new THREE.Color(v);
-for (const z of [...ZONES, { env: MALLENV }]) for (const k of ['top', 'bot', 'sun', 'hs', 'hg', 'sil']) z.env[k] = C(z.env[k]);
+for (const z of [...ZONES, { env: MALLENV }, { env: KECH }, { env: KECHMALL }]) for (const k of ['top', 'bot', 'sun', 'hs', 'hg', 'sil']) z.env[k] = C(z.env[k]);
 for (const k in ZONES[0].env) env[k] = ZONES[0].env[k].clone ? ZONES[0].env[k].clone() : ZONES[0].env[k];
+// Kunduz va kech: menyudagi tugma almashtiradi
+function vaqt(k) { S.kech = k; NUR.value = k ? 1 : 0; MAT.nurd.visible = k; sky.material.uniforms.k.value = k ? 1 : 0; if (forest.uzoqM) forest.uzoqM.color.set(k ? '#6a7390' : '#ffffff'); }
 function light(z, f) {
+  if (S.kech) z = { env: z.env === MALLENV ? KECHMALL : KECH };
   for (const k in env) if (env[k].isColor) env[k].lerp(z.env[k], f); else env[k] += (z.env[k] - env[k]) * f;
   sky.material.uniforms.a.value.copy(env.top); sky.material.uniforms.b.value.copy(env.bot); scene.fog.color.copy(env.bot);
-  sun.color.copy(env.sun); sun.intensity = env.si; hemi.color.copy(env.hs); hemi.groundColor.copy(env.hg); hemi.intensity = env.hi; skyline.material.color.copy(env.sil); skyline.visible = false; for (const [m, k] of NIGHT) m.emissiveIntensity = (m.userData.e0 ??= m.emissiveIntensity) + env.lm * k; renderer.toneMappingExposure = env.ex; scene.environment = ENVS[z.env === MALLENV ? 1 : z.env.lm > .3 ? 2 : 0];
+  sun.color.copy(env.sun); sun.intensity = env.si; hemi.color.copy(env.hs); hemi.groundColor.copy(env.hg); hemi.intensity = env.hi; skyline.material.color.copy(env.sil); skyline.visible = false; for (const [m, k] of NIGHT) m.emissiveIntensity = (m.userData.e0 ??= m.emissiveIntensity) + env.lm * k; renderer.toneMappingExposure = env.ex; scene.environment = ENVS[z.env === MALLENV || z.env === KECHMALL ? 1 : z.env === KECH ? 2 : 0];
 }
 
 // Qahramonlar
@@ -124,15 +127,15 @@ await Promise.all([dress(), ...waits]);
 const shield = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 14), new THREE.MeshBasicMaterial({ color: '#5fe0b0', transparent: true, opacity: .28, depthWrite: false })); shield.visible = false; scene.add(shield);
 
 // Shisha va lak uchun haqiqiy osmon va zal akslari
-const ENVS = []; { const pm = new THREE.PMREMGenerator(renderer); await Promise.all(['kun', 'zal_env', 'oqshom'].map((n, i) => picture(`t/${n}.webp`, 't').then(im => { const t = new THREE.Texture(im); t.needsUpdate = true; t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; ENVS[i] = pm.fromEquirectangular(t).texture; }))); { const q = new THREE.Scene(), k = sky.material.clone(); k.uniforms.a.value.set('#5a8dc0'); k.uniforms.b.value.set('#cfe3f2'); const B = c => new THREE.MeshBasicMaterial({ color: c }); q.add(new THREE.Mesh(new THREE.SphereGeometry(90, 32, 20), k)); const f = new THREE.Mesh(new THREE.CircleGeometry(90, 32), B('#77766f')); f.rotation.x = -Math.PI / 2; f.position.y = -2; q.add(f); for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, h = 5 + hash(i) * (i % 5 ? 9 : 30), m = new THREE.Mesh(new THREE.BoxGeometry(7 + hash(i * 3) * 6, h, 6), B(['#8d9aa3', '#b9b3a6', '#5f7d96', '#a39a8a', '#6d8258'][i % 5])); m.position.set(Math.cos(a) * 62, h / 2 - 2, Math.sin(a) * 62); m.lookAt(0, h / 2 - 2, 0); q.add(m); } const s = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 52, 40) })); s.position.set(-40, 48, 38); q.add(s); ENVS[0] = pm.fromScene(q, 0, .1, 200).texture; } }
+const ENVS = []; { const pm = new THREE.PMREMGenerator(renderer); await Promise.all(['kun', 'zal_env'].map((n, i) => picture(`t/${n}.webp`, 't').then(im => { const t = new THREE.Texture(im); t.needsUpdate = true; t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; ENVS[i] = pm.fromEquirectangular(t).texture; }))); { const q = new THREE.Scene(), k = sky.material.clone(); k.uniforms.k.value = 0; k.uniforms.a.value.set('#5a8dc0'); k.uniforms.b.value.set('#cfe3f2'); const B = c => new THREE.MeshBasicMaterial({ color: c }); q.add(new THREE.Mesh(new THREE.SphereGeometry(90, 32, 20), k)); const f = new THREE.Mesh(new THREE.CircleGeometry(90, 32), B('#77766f')); f.rotation.x = -Math.PI / 2; f.position.y = -2; q.add(f); for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, h = 5 + hash(i) * (i % 5 ? 9 : 30), m = new THREE.Mesh(new THREE.BoxGeometry(7 + hash(i * 3) * 6, h, 6), B(['#8d9aa3', '#b9b3a6', '#5f7d96', '#a39a8a', '#6d8258'][i % 5])); m.position.set(Math.cos(a) * 62, h / 2 - 2, Math.sin(a) * 62); m.lookAt(0, h / 2 - 2, 0); q.add(m); } const s = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 52, 40) })); s.position.set(-40, 48, 38); q.add(s); ENVS[0] = pm.fromScene(q, 0, .1, 200).texture; k.uniforms.k.value = 1; k.uniforms.a.value.copy(KECH.top); k.uniforms.b.value.copy(KECH.bot); f.material.color.set('#2b2a30'); s.visible = false; q.traverse(e => { if (e.geometry && e.geometry.type === 'BoxGeometry') e.material.color.multiplyScalar(.18); }); ENVS[2] = pm.fromScene(q, 0, .1, 200).texture; } }
 forest.bake(renderer); scene.add(city); await buildCity(await fetch('city.json').then(r => r.json()));
 { // Shisha minoralar shaharning o'zini aks ettiradi: chorrahadan 26 m balandda olingan 6 tomonlama surat
-  const px = -1000, pz = 1106, kat = city.children.filter(e => e.userData.minora), rt = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(1, 2600, rt); city.rotation.y = 0; city.position.set(-px, 0, -pz); sky.rotation.y = 0; forest.fill(treesAll(), px, pz); light(ZONES[0], 1); scene.environment = ENVS[0]; sun.castShadow = sunF.castShadow = false;
-  const q = new THREE.Mesh(new THREE.SphereGeometry(22, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(70, 62, 50), fog: false })); q.position.set(-14.1, 18.5, 7.5).normalize().multiplyScalar(900); q.position.y += 26; scene.add(q); cc.position.y = 26; scene.add(cc); const hid = [hemi]; for (const k in heroes) heroes[k].g.visible = false; guard.g.visible = false; for (const e of kat) e.visible = false; cc.update(renderer, scene); if (window.__cube) window.__cube(rt, renderer); for (const e of kat) e.visible = true; const pm = new THREE.PMREMGenerator(renderer); ENVS[0] = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose(); scene.remove(q, cc); q.geometry.dispose(); sun.castShadow = sunF.castShadow = true; heroes[S.who].g.visible = guard.g.visible = true; }
+  const px = -1000, pz = 1106, kat = city.children.filter(e => e.userData.minora), rt = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(1, 2600, rt); city.rotation.y = 0; city.position.set(-px, 0, -pz); sky.rotation.y = 0; forest.fill(treesAll(), px, pz); const kk = S.kech; S.kech = false; light(ZONES[0], 1); scene.environment = ENVS[0]; sun.castShadow = sunF.castShadow = false;
+  const q = new THREE.Mesh(new THREE.SphereGeometry(22, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(70, 62, 50), fog: false })); q.position.set(-14.1, 18.5, 7.5).normalize().multiplyScalar(900); q.position.y += 26; scene.add(q); cc.position.y = 26; scene.add(cc); const hid = [hemi]; for (const k in heroes) heroes[k].g.visible = false; guard.g.visible = false; for (const e of kat) e.visible = false; cc.update(renderer, scene); if (window.__cube) window.__cube(rt, renderer); for (const e of kat) e.visible = true; const pm = new THREE.PMREMGenerator(renderer); ENVS[0] = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose(); scene.remove(q, cc); q.geometry.dispose(); sun.castShadow = sunF.castShadow = true; heroes[S.who].g.visible = guard.g.visible = true; S.kech = kk; }
 // Tangalar
-const NC = 260, coinMesh = (() => { const P = [[.001, .046], [.14, .043], [.262, .034], [.275, .036], [.288, .055], [.322, .055], [.338, .042]], b = new THREE.LatheGeometry([...P.map(p => new THREE.Vector2(p[0], -p[1])), ...P.slice().reverse().map(p => new THREE.Vector2(p[0], p[1]))], 40); b.rotateX(Math.PI / 2); return new THREE.InstancedMesh(b, new THREE.MeshStandardMaterial({ color: '#e2aa3c', emissive: '#8a560c', emissiveIntensity: .42, metalness: .72, roughness: .26 }), NC); })();
+const NC = 260, coinMesh = (() => { const P = [[.001, .046], [.14, .043], [.262, .034], [.275, .036], [.288, .055], [.322, .055], [.338, .042]], b = new THREE.LatheGeometry([...P.map(p => new THREE.Vector2(p[0], -p[1])), ...P.slice().reverse().map(p => new THREE.Vector2(p[0], p[1]))], 40); b.rotateX(Math.PI / 2); return new THREE.InstancedMesh(b, new THREE.MeshStandardMaterial({ color: '#e2aa3c', emissive: '#8a560c', emissiveIntensity: .42, metalness: .72, roughness: .34 }), NC); })();
 const coinIn = new THREE.InstancedMesh((() => { const s = new THREE.Shape(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.28319, r = i % 2 ? .125 : .175; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); })); const b = new THREE.ExtrudeGeometry(s, { depth: .1, bevelThickness: .012, bevelSize: .014, bevelSegments: 2 }); b.translate(0, 0, -.05); return b; })(), new THREE.MeshStandardMaterial({ color: '#f7dc93', emissive: '#8a5a12', emissiveIntensity: .42, metalness: .6, roughness: .28 }), NC);
-coinMesh.frustumCulled = coinIn.frustumCulled = false; city.add(coinMesh, coinIn);
+NIGHT.push([coinMesh.material, .5], [coinIn.material, .5]); coinMesh.frustumCulled = coinIn.frustumCulled = false; city.add(coinMesh, coinIn);
 // Uchqunlar
 const NP = 160, sparks = []; let dust = 0; const spark = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.028, 1), new THREE.MeshBasicMaterial(), NP); spark.frustumCulled = false; spark.count = 0; spark.setColorAt(0, new THREE.Color('#fff')); scene.add(spark);
 function burst(x, y, c, n, sl = 1) { for (let i = 0; i < n && sparks.length < NP; i++) sparks.push({ x: x + (Math.random() - .5) * .4, y, s: dist, vx: (Math.random() - .5) * 5 * sl, vy: (1 + Math.random() * 4) * sl, vz: Math.random() * 3 * sl, t: .45, c: new THREE.Color(c) }); }
@@ -267,7 +270,7 @@ function step(dt) {
   } else if (mode === 'dying') {
     dieT += dt; gz += (.85 - gz) * Math.min(1, dt * 5); py = Math.max(0, py - dt * 9); if (dieT > 1.25) over();
   }
-  sparkStep(dt); if (mode === 'run' && grounded && (dust += dt) > .09) { dust = 0; burst(px, py + .03, '#8d8373', 1, .3); }
+  VAQT.value = time % 1000; sparkStep(dt);
   stream(S0 + dist); const zn = inMall(S0 + dist + 4) ? { id: 'mall', name: 'City Mall', env: MALLENV } : zoneOf(S0 + dist), nm = RT.sec(S0 + dist + 10)[1];
   if (zn.id !== zoneNow.id) { zoneNow = zn; if (mode === 'run') toast(zn.name); } if (zn.id === 'mall') { if (street !== zn.name) $('st').textContent = street = zn.name; } else if (nm && nm !== street) { street = nm; $('st').textContent = /Mall/.test(nm) ? '' : nm.replace(/'/g, '‘'); } light(zoneNow, Math.min(1, dt * (zn.id === 'mall' ? 5 : 1.9)));
   obs = obs.filter(o => o.s + o.len / 2 > dist - 12 || (city.remove(o.m), false));
@@ -313,7 +316,7 @@ function draw(dt) {
   let q = 0; for (const p of sparks) { D.position.set(p.x, p.y, dist - p.s); D.rotation.y = 0; D.scale.setScalar(Math.min(1, p.t * 3.2)); D.updateMatrix(); spark.setMatrixAt(q, D.matrix); spark.setColorAt(q++, p.c); } D.scale.setScalar(1); spark.count = q; spark.instanceMatrix.needsUpdate = true; spark.instanceColor.needsUpdate = true;
   rug.visible = !!power.gilam && run; if (rug.visible) { rug.position.set(px, py - .03, 0); rug.rotation.z = (LX(lane) - px) * -.14; const a = rug.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = Math.sin(rugBase[i * 3 + 2] * 3 + time * 9) * .07 + Math.abs(rugBase[i * 3]) * .08; a.needsUpdate = true; rug.geometry.computeVertexNormals(); }
   shield.visible = !!power.choy && run; shield.position.set(px, py + .9, 0);
-  ENVR[0] = Math.cos(hd); ENVR[1] = Math.sin(hd); SHAHAR[0] = city.position.x; SHAHAR[1] = city.position.z; SHAHAR[2] = scene.environment === ENVS[1] ? 0 : 1; const on = kengSoya(S0 + dist); renderer.render(scene, cam); if (on) for (const e of on) e.castShadow = false;
+  ENVR[0] = Math.cos(hd); ENVR[1] = Math.sin(hd); SHAHAR[0] = city.position.x; SHAHAR[1] = city.position.z; SHAHAR[2] = scene.environment === ENVS[1] ? 0 : S.kech ? .4 : 1; const on = kengSoya(S0 + dist); renderer.render(scene, cam); if (on) for (const e of on) e.castShadow = false;
 }
 
 // ---------- Ekranlar ----------
@@ -324,7 +327,7 @@ function hud() {
 }
 function ui() {
   $('menu').hidden = mode !== 'menu'; $('hud').hidden = mode !== 'run'; $('ov').hidden = !['pause', 'over', 'shop', 'pass', 'task'].includes(mode); if (mode !== 'run') $('hint').hidden = true;
-  $('mBest').textContent = fmt(S.best); $('bFrom').firstElementChild.textContent = ZONES[S.from || 0].name; $('mCoin').textContent = fmt(S.coins); $('bTask').className = S.paid.every(Boolean) ? '' : 'dot';
+  $('mBest').textContent = fmt(S.best); $('bFrom').firstElementChild.textContent = ZONES[S.from || 0].name; $('bVaqt').textContent = S.kech ? 'Kechqurun' : 'Kunduz'; $('mCoin').textContent = fmt(S.coins); $('bTask').className = S.paid.every(Boolean) ? '' : 'dot';
 }
 const card = (h, m) => { mode = m; $('ov').style.background = ''; $('ov').style.justifyContent = ''; $('card').style.maxHeight = ''; $('card').innerHTML = h; ui(); };
 const close = t => `<div class="hd"><h2>${t}</h2><button data-a="menu" aria-label="Yopish">✕</button></div>`;
@@ -353,7 +356,7 @@ function shopUI(keep) {
   for (const e of document.querySelectorAll('[data-k]')) src(e.dataset.k, 'k').then(u => { e.style.backgroundImage = `url(${u})`; });
   $('ov').style.background = 'none'; $('ov').style.justifyContent = 'flex-end'; $('card').style.maxHeight = '58%'; document.querySelector('.list').scrollTop = y;
 }
-$('bPlay').onclick = start; $('bShop').onclick = () => { audio(); shopUI(); }; $('bPass').onclick = pass; $('bTask').onclick = task; $('bFrom').onclick = pickStart;
+$('bPlay').onclick = start; $('bShop').onclick = () => { audio(); shopUI(); }; $('bPass').onclick = pass; $('bTask').onclick = task; $('bFrom').onclick = pickStart; $('bVaqt').onclick = () => { audio(); vaqt(!S.kech); light(zoneNow, 1); save(); ui(); };
 const pause = () => { if (mode === 'run') card(`<h2>Pauza</h2><button class="go" data-a="resume">Davom etish</button><button data-a="mute" style="background:var(--line)">${S.mute ? 'Ovozni yoqish' : 'Ovozni o‘chirish'}</button><button data-a="soft" style="background:var(--line)">Tiniqlik: ${S.soft ? 'tejamkor' : 'eng yuqori'}</button><button data-a="menu" style="background:var(--line)">Menyuga chiqish</button>`, 'pause'); };
 $('bPause').onclick = pause; document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); pause(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 $('card').onclick = e => {
@@ -387,6 +390,6 @@ function loop(t) {
 let hudN = 0; const set = r => { ratio = r; renderer.setPixelRatio(r); size(); };
 // Hamma rasm va shader yuklash ekranida tayyorlanadi: yugurish boshlanganda tutilish bo'lmaydi
 const issit = async (o, k = 3) => { const L = new Set(); o.traverse(e => { for (const m of [].concat(e.material || [])) for (const n of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) if (m[n] && m[n].image && m[n].version) L.add(m[n]); }); let i = 0; for (const t of L) { renderer.initTexture(t); if (++i % k === 0) await new Promise(r => setTimeout(r, 0)); } try { await renderer.compileAsync(o, cam, scene); } catch (e) {} };
-light(ZONES[0], 1); await issit(scene); toMenu(); $('load').remove(); lifeStart(issit, () => mode); requestAnimationFrame(loop);
-window.__game = { forest: (x, z) => forest.fill(treesAll(), x, z), shadow(P) { const o = sunF.target.position.clone(), r = kengSoya; fs = -1e9; const on = kengSoya(1); for (const e of on) e.castShadow = true; requestAnimationFrame(() => 0); return on.length; }, stream, part, parts, fly, dress, scene, cam, renderer, heroes, guard, step, draw, act, start, hud, S, info: renderer.info, get st() { return { mode, dist, lane, px, py, speed, obs, busy, danger, slide, grounded, coins, items, got }; }, go(s) { S0 = s - dist; for (const o of [...obs, ...items]) city.remove(o.m); obs = []; items = []; coins = []; busy = [0, 0, 0]; nextRow = dist + 30; stream(s, 1); fs = -1e9; zoneNow = zoneOf(s); light(inMall(s) ? { id: 'mall', env: MALLENV } : zoneNow, 1); }, RT, city, safe(v) { safe = v; }, set(m) { mode = m; ui(); } };
+vaqt(!!S.kech); light(ZONES[0], 1); await issit(scene); toMenu(); $('load').remove(); lifeStart(issit, () => mode); requestAnimationFrame(loop);
+window.__game = { vaqt, forest: (x, z) => forest.fill(treesAll(), x, z), shadow(P) { const o = sunF.target.position.clone(), r = kengSoya; fs = -1e9; const on = kengSoya(1); for (const e of on) e.castShadow = true; requestAnimationFrame(() => 0); return on.length; }, stream, part, parts, fly, dress, scene, cam, renderer, heroes, guard, step, draw, act, start, hud, S, info: renderer.info, get st() { return { mode, dist, lane, px, py, speed, obs, busy, danger, slide, grounded, coins, items, got }; }, go(s) { S0 = s - dist; for (const o of [...obs, ...items]) city.remove(o.m); obs = []; items = []; coins = []; busy = [0, 0, 0]; nextRow = dist + 30; stream(s, 1); fs = -1e9; zoneNow = zoneOf(s); light(inMall(s) ? { id: 'mall', env: MALLENV } : zoneNow, 1); }, RT, city, safe(v) { safe = v; }, set(m) { mode = m; ui(); } };
 })();
