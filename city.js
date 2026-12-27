@@ -173,6 +173,8 @@ function* partG(g) {
   streetPart(b, s0, s1); yield; signsPart(b, s0, s1); yield;
   // Bulvar o'rtasi: gulzor, kafe va favvoralar yon tomonda
   for (let s = s0; s < s1; s += 20) if (/Boule/.test(RT.sec(s)[1]) && RT.curve(s - 14, s + 14) < .01) for (const q of [-1, 1]) { const at = (d, l) => { const f = RT.at(s + d, {}); b.at(f.x + Math.cos(f.h) * q * l, f.z + Math.sin(f.h) * q * l, -f.h, .16); }, h = hash(s * q + 3); at(6, 5.6 + 3.4); if (h < .7) cafe(b, 0, 0, h < .35 ? '#efe8d8' : '#c8562f'); at(12, 5.6 + 1.1); flowers(b, 0, 0, 1.1, 4.4); yield; }
+  // Bulvar ustidagi chiroqli iplar
+  for (let s = s0 + 4; s < s1; s += 16) if (/Boule/.test(RT.sec(s)[1]) && RT.curve(s - 8, s + 8) < .01) { const f = RT.at(s, {}), W = 7.4, Y = 7.1; b.at(f.x, f.z, -f.h, .16); for (const q of [-1, 1]) b.cyl(.045, .07, Y + .15, q * W, 0, 0, '#1d2022', 10, { m: 'metal' }).cyl(.13, .16, .4, q * W, 0, 0, '#1d2022', 12, { m: 'metal' }).ball(.09, q * W, Y + .2, 0, '#1d2022', { m: 'metal' }); const y = t => Y - 1.25 * (1 - (2 * t - 1) ** 2), n = 34; for (let i = 0; i < n; i++) { const a = i / n, c = (i + 1) / n, x0 = -W + a * 2 * W, x1 = -W + c * 2 * W, d = Math.hypot(x1 - x0, y(c) - y(a)); b.box(d, .018, .018, (x0 + x1) / 2, (y(a) + y(c)) / 2, 0, '#26282a', { rz: Math.atan2(y(c) - y(a), x1 - x0) }); if (i) b.add(new THREE.OctahedronGeometry(.065, 1), x0, y(a) - .09, 0, '#ffe9bd', { m: 'lampa' }); } b.at(); yield; }
   const o = (yield* b.doneG())(); o.traverse(e => { if (e.isMesh) { e.castShadow = [MAT.metal, MAT.yog, MAT.shine].includes(e.material); } }); o.g = g; city.add(o); return o;
 }
 let ALLT = null;
