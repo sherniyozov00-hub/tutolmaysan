@@ -135,7 +135,7 @@ function streetPart(b, s0, s1) { // yugurish yo'li: qoplama, bordyur, yo'lak, ch
   const near = new Set(); for (let k = s0 / SEC - 1; k <= s1 / SEC; k++) for (const i of CD.S[k] || []) near.add(i); const boxes = [...near].map(i => { const p = CD.B[i][0]; let a = 1e9, b = 1e9, d = -1e9, e = -1e9; for (let k = 0; k < p.length; k += 2) { a = Math.min(a, p[k]); d = Math.max(d, p[k]); b = Math.min(b, p[k + 1]); e = Math.max(e, p[k + 1]); } return [a / 10 - 1.5, b / 10 - 1.5, d / 10 + 1.5, e / 10 + 1.5]; });
   const clear = (s, l) => { const f = RT.at(s, {}), x = f.x + Math.cos(f.h) * l, z = f.z + Math.sin(f.h) * l; return !boxes.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3]); };
   for (let a = s0; a < s1; a += 4) { if (mallYol(a) || mallYol(a + 8) || theme(a) !== 'kocha' || RT.cross(a - 3) || RT.cross(a + 2) || RT.cross(a + 7) || RT.curve(a - 4, a + 8) > 1 / 60) continue; for (const q of [-1, 1]) { const l = s => (q < 0 ? -RT.lr(s)[0] : RT.lr(s)[1]) + q * 5.3; if (!clear(a + 2, l(a + 2) + q * 2) || !clear(a + 2, l(a + 2) + q * 6)) continue; strip(q < 0 ? s => l(s) - 6.4 : l, q < 0 ? l : s => l(s) + 6.4, .13, 'mays', '#efeedd', a, a + 4);
-    const f = RT.at(a + 2, {}); b.at(f.x + Math.cos(f.h) * l(a + 2), f.z + Math.sin(f.h) * l(a + 2), -f.h, .1); b.box(.12, .12, 4, 0, 0, 0, '#c9c5bb'); if (hash(Math.floor(a / 20) * q + 5) < .6) { b.box(.6, .6, 4.02, q * .75, 0, 0, '#3f5a2c'); for (let k = 0; k < 9; k++) b.add(new THREE.PlaneGeometry(.75, .42), q * .75 + (hash(a + k) - .5) * .5, .58, -1.8 + k * .45, '#cfd8b0', { m: 'ot', ry: hash(a * k) * 3 }); } b.at(); } }
+    const f = RT.at(a + 2, {}); b.at(f.x + Math.cos(f.h) * l(a + 2), f.z + Math.sin(f.h) * l(a + 2), -f.h, .1); b.box(.12, .12, 4, 0, 0, 0, '#c9c5bb'); if (hash(Math.floor(a / 20) * q + 5) < .6) { devor(b, .7, .66, 4.02, q * .8, 0, 0, a * q, 4); } b.at(); } }
   // Piyodalar o'tish joylari
   for (const [i0, i1] of CD.X) { const a = i0 * CD.step, z = i1 * CD.step; if (a < s0 || a >= s1 || z - a < 14 || inMall(a)) continue; const [L, W] = RT.lr(a); for (const m of [a + 1, z - 4]) { if (RT.curve(m, m + 3) > .02) continue; for (let x = -L + .5; x < W - .4; x += 1) strip(x, x + .5, .037, 'suvoq', '#e6e4dc', m, m + 3); } }
 }
@@ -164,7 +164,7 @@ function part(g) {
 let ALLT = null;
 function treesAll() { if (ALLT) return ALLT; const o = []; for (let i = 0; i < CD.T.length; i += 2) { const x = CD.T[i] / 10, z = CD.T[i + 1] / 10, h = hash(x * 3.7 + z * 1.1), f = hash(z * 7 + x), t = h < .42 ? 'chinor' : h < .58 ? 'terak' : h < .76 ? 'archa' : h < .9 ? 'orik' : 'tol'; o.push({ t, x, y: 0, z, r: f * 6.28, s: ({ chinor: .62, terak: .62, archa: .5, orik: .85, tol: .62 })[t] * (.78 + f * .4), v: Math.floor(f * 9), c: .84 + h * .28 }); }
   for (let a = 4; a < RT.L - 4; a += 9) for (const q of [-1, 1]) { const s0 = Math.floor(a / 40) * 40; if ((a > 1500 && /Yangi/.test(RT.sec(a)[1])) || hash(s0 + (a - s0) * q) >= .9 || RT.cross(a) || mallYol(a) || tor(a) || RT.curve(a - 5, a + 5) > .03) continue; const B = theme(a) === 'piyoda', l = q < 0 ? -RT.lr(a)[0] - 1.9 : RT.lr(a)[1] + 1.9, f = RT.at(a, {}), h = hash(a * q + 9); o.push({ t: B ? 'orik' : h < .8 ? 'chinor' : 'terak', x: f.x + Math.cos(f.h) * l, y: .12, z: f.z + Math.sin(f.h) * l, r: h * 40, s: (B ? .74 : h < .8 ? .6 : .6) * (.88 + hash(a) * .26), v: Math.floor(h * 90), c: .88 + h * .25 }); }
-  o.push(...PLUS); for (const t of o) if (t.t === 'tol' && !t.q) { t.q = 1; t.c *= .58; } const X = (t, cx, cz, r, w, d) => { const k = Math.cos(r), s = Math.sin(r), u = (t.x - cx) * k - (t.z - cz) * s, v = (t.x - cx) * s + (t.z - cz) * k; return Math.abs(u) < w && Math.abs(v) < d; }; return ALLT = o.filter(t => !yolda(t.x, t.z, 5.7) && !X(t, -1086, 1298, -.085, 68, 49) && !X(t, -841, 1379, -.076, 95, 34)); }
+  o.push(...PLUS); for (const t of o) if (t.t === 'tol' && !t.q) t.q = 1; const X = (t, cx, cz, r, w, d) => { const k = Math.cos(r), s = Math.sin(r), u = (t.x - cx) * k - (t.z - cz) * s, v = (t.x - cx) * s + (t.z - cz) * k; return Math.abs(u) < w && Math.abs(v) < d; }; return ALLT = o.filter(t => !yolda(t.x, t.z, 5.7) && !X(t, -1086, 1298, -.085, 68, 49) && !X(t, -841, 1379, -.076, 95, 34)); }
 // Bog' ichidagi yo'l ustiga hech narsa tushmasin
 let BOGN = null; const yolda = (x, z, d) => { if (!BOGN) { BOGN = []; for (let s = 0; s < RT.L; s += 3) if (tor(s)) { const f = RT.at(s, {}); BOGN.push([f.x, f.z]); } } return BOGN.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < d * d); };
 let curSec = -1;
@@ -173,8 +173,8 @@ function stream(s, all) {
   const w = RT.wrap(s), want = []; for (let d = -40; d < 330; d += GRP / 2) { const g = Math.floor(RT.wrap(s + d < 0 ? s + d + RT.L : s + d) / GRP); if (!want.includes(g)) want.push(g); }
   for (const [g, o] of parts) if (!want.includes(g)) { city.remove(o); o.traverse(e => { if (e.isMesh) e.geometry.dispose(); }); parts.delete(g); }
   for (const g of want) if (!parts.has(g)) { const o = part(g); if (o) parts.set(g, o); if (!all) break; }
-  const k = Math.floor(w / 20); if (k !== curSec || all) { curSec = k; const f = RT.at(s + 22, {}); forest.fill(treesAll(), f.x, f.z); }
-  const im = w > RT.m0 - 230 && w < RT.m1 + 30; for (const g of zallar) g.visible = im && g.s > w - 24 && g.s < w + 300;
+  const k = Math.floor(w / 20); if (k !== curSec || all) { curSec = k; const f = RT.at(s + 22, {}); forest.fill(treesAll(), f.x, f.z, f.h); }
+  const im = w > RT.m0 - 230 && w < RT.m1 + 30; for (const g of zallar) g.visible = im && g.s > w - (g.uz ? 40 : 24) && g.s < w + (g.uz || 300);
 }
 async function buildCity(data) {
   CD = data; RT = route(CD); for (const z of ZONES) z.pl = z.pl.map(([n, s]) => ({ n, s })); groundAll(CD);

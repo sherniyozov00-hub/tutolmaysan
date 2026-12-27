@@ -15,6 +15,8 @@ Keyin brauzerda `http://localhost:8000`. Tarqatish nusxasi: `python3 paket.py` (
 | Fayl | Vazifasi |
 |---|---|
 | `game.js` | o'yin mantig'i, tangalar, pasport, do'kon, boshqaruv |
+| `daraxt.js` | daraxtlarni o'stiradi (shox, tana, barg) |
+| `avto.js` | mall ichidagi avtosalon, mashinalar va taxtachalar |
 | `city.js` | haqiqiy xaritadan ko'cha, bino, daraxt va bekatlarni quradi |
 | `markaz.js` | City Mall, Hilton, Nest One va boshqa markaz binolari |
 | `city.json` | xarita ma'lumoti (OpenStreetMap, ODbL) |
