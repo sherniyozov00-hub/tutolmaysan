@@ -127,6 +127,8 @@ const MAT = {
 };
 // Kechqurun: umumiy tugma (0 kunduz, 1 kech) va chiroq ostidagi yorug' doira
 MAT.nurd = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [p, a] of [[0, .95], [.25, .62], [.55, .22], [.8, .06], [1, 0]]) g.addColorStop(p, `rgba(255,255,255,${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: new THREE.CanvasTexture(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); m.visible = false; return m; })();
+// Kechki fasad chiziqlari (Hilton va Nest One suratidagidek): kunduzi chizilmaydi
+MAT.arx = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); MAT.arx.visible = false;
 const nurDoira = (b, x, z, r, k = '#a87a40', y = .03) => b.add(new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), x, y, z, k, { m: 'nurd', own: [1, 1] });
 NIGHT.push([MAT.lampa, 2.2], [MAT.vitrina, .55], [MAT.sign, .55]);
 const TILE = { butad: [1.25, 1.25], bargcha: 1, asph: [3.75, 3.75], rezina: [2.1, 2.1], brus: [2, 2], brusq: [2, 2], gran: [2.5, 2.5], gisht: [2, 2], suvoq: [6, 6], shift: [6, 6], yog: [2, 2], mays: [3, 3], zal: [5, 5], panel: [12, 12], uy: [12, 12], tosh: [12, 12], shisha: [12, 12], vitrina: [16, 4], ot: 1, gul: 1, harf: 1, gilam: 1, tarvuz: 1 };

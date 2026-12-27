@@ -73,7 +73,7 @@ Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 46, bottom: -11, n
 const sunF = new THREE.DirectionalLight('#000', 1); scene.add(sunF, sunF.target); sunF.castShadow = true; sunF.shadow.autoUpdate = false; sunF.shadow.mapSize.set(YENGIL ? 2048 : 3072, YENGIL ? 2048 : 3072); sunF.shadow.bias = -.0006; sunF.shadow.normalBias = .12; sunF.shadow.radius = 1.6;
 Object.assign(sunF.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 620 });
 const FM = new THREE.Matrix4(), FC = new THREE.Matrix4(), _fi = new THREE.Matrix4(); let fs = -1e9, fn = 0, fk = 0;
-const YOQ = () => YOQ.s ||= new Set([MAT.oynaT, MAT.suvJ, MAT.glow, MAT.sign, MAT.gran, MAT.brus, MAT.asph, MAT.rezina, MAT.suv, MAT.led, MAT.pol, MAT.polH, MAT.polM, MAT.ot, MAT.vitrina]);
+const YOQ = () => YOQ.s ||= new Set([MAT.oynaT, MAT.suvJ, MAT.glow, MAT.nurd, MAT.arx, MAT.sign, MAT.gran, MAT.brus, MAT.asph, MAT.rezina, MAT.suv, MAT.led, MAT.pol, MAT.polH, MAT.polM, MAT.ot, MAT.vitrina]);
 function kengSoya(s) {
   city.updateMatrixWorld(true); const n = city.children.length; fk++;
   if (Math.abs(s - fs) > 12 || (n !== fn && fk > 20)) { fs = s; fn = n; fk = 0; const on = []; city.traverse(e => { if (e.isMesh && !e.castShadow && e.visible && !YOQ().has(e.material) && !e.userData.soyasiz) { e.castShadow = true; on.push(e); } });
@@ -111,7 +111,7 @@ const env = {}, C = v => new THREE.Color(v);
 for (const z of [...ZONES, { env: MALLENV }, { env: KECH }, { env: KECHMALL }]) for (const k of ['top', 'bot', 'sun', 'hs', 'hg', 'sil']) z.env[k] = C(z.env[k]);
 for (const k in ZONES[0].env) env[k] = ZONES[0].env[k].clone ? ZONES[0].env[k].clone() : ZONES[0].env[k];
 // Kunduz va kech: menyudagi tugma almashtiradi
-function vaqt(k) { S.kech = k; NUR.value = k ? 1 : 0; MAT.nurd.visible = k; sky.material.uniforms.k.value = k ? 1 : 0; if (forest.uzoqM) forest.uzoqM.color.set(k ? '#6a7390' : '#ffffff'); }
+function vaqt(k) { S.kech = k; NUR.value = k ? 1 : 0; MAT.nurd.visible = MAT.arx.visible = k; sky.material.uniforms.k.value = k ? 1 : 0; if (forest.uzoqM) forest.uzoqM.color.set(k ? '#6a7390' : '#ffffff'); }
 function light(z, f) {
   if (S.kech) z = { env: z.env === MALLENV ? KECHMALL : KECH };
   for (const k in env) if (env[k].isColor) env[k].lerp(z.env[k], f); else env[k] += (z.env[k] - env[k]) * f;
