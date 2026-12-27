@@ -7,6 +7,7 @@ def noise(w,h,f,oct=5,s=0,per=.5):
         if q>=min(w,h): break
         g=r.rand(q,q).astype(np.float32);g=np.pad(g,2,mode='wrap');zx,zy=w/q,h/q;m=cv2.resize(g,None,fx=zx,fy=zy,interpolation=cv2.INTER_CUBIC);px,py=int(round(2*zx)),int(round(2*zy));o+=a*m[py:py+h,px:px+w];t+=a;a*=per
     return o/t
+KICH={'summitN':.62,'summitG':.66,'jw':.70,'turar':.66,'hiltonG':.70,'sqb':.70,'lamel':.70,'aloqaC':.72,'nestK':.68,'nestJ':.68,'nestG':.66,'uchbur':.72,'parkinn':.8,'park8':.75,'slab19':.8,'qora':.85}
 C=lambda h:np.array([int(h[i:i+2],16)/255 for i in(1,3,5)],np.float32)
 def nrm(h,k):
     dx=np.roll(h,-1,1)-np.roll(h,1,1);dy=np.roll(h,-1,0)-np.roll(h,1,0);v=np.dstack([-dx*k,dy*k,np.ones_like(h)]);return v
@@ -33,10 +34,12 @@ class F:
         s.a[q]=v;s.h[q]=z;s.g[q]=1;s.t[q]=(r.randn(2)*tilt).astype(np.float32)
     def save(s,n,q=92,dirt=.06,ns=1,gm=.76,gr=.06,mr=.62,sz=None):
         st=cv2.blur(noise(s.W,s.H,48,3,s.seed+5),(1,121));a=s.a*(1+(st-.5)*dirt*(1-s.g*.7))[...,None]+np.random.RandomState(1).randn(s.H,s.W,1).astype(np.float32)*.006
-        cv2.imwrite(O+n+'.webp',(np.clip(a,0,1)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,q])
+        # telefon xotirasi: uzoqdan ko'rinadigan minoralar 88 px/m, yaqindan ko'rinadiganlari to'liq
+        kk=KICH.get(n,1);A8=(np.clip(a,0,1)[...,::-1]*255).astype(np.uint8);A8=A8 if kk==1 else cv2.resize(A8,(int(s.W*kk)//4*4,int(s.H*kk)//4*4),interpolation=cv2.INTER_AREA)
+        cv2.imwrite(O+n+'.webp',A8,[cv2.IMWRITE_WEBP_QUALITY,q])
         wv=(noise(s.W,s.H,7,3,s.seed+7)-.5);v=nrm(cv2.GaussianBlur(s.h,(0,0),.9),.16*ns);wx=nrm(wv,3.2);v[...,:2]*=(1-s.g*.85)[...,None];v/=np.linalg.norm(v,axis=2,keepdims=True);v=v*.5+.5
-        orm=np.dstack([np.ones_like(s.g),s.g*gr+(1-s.g)*np.where(s.m>0,.38,mr),s.g*gm+(1-s.g)*s.m]);z=sz or (s.W//2,s.H//2)
-        cv2.imwrite(O+n+'_n.webp',(cv2.resize(v,z,interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,92]);cv2.imwrite(O+n+'_r.webp',(cv2.resize(orm,z,interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,82])
+        orm=np.dstack([np.ones_like(s.g),s.g*gr+(1-s.g)*np.where(s.m>0,.38,mr),s.g*gm+(1-s.g)*s.m]);z=(int(s.W*kk/2)//4*4,int(s.H*kk/2)//4*4);zr=(z[0]//2,z[1]//2)
+        cv2.imwrite(O+n+'_n.webp',(cv2.resize(v,z,interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,92]);cv2.imwrite(O+n+'_r.webp',(cv2.resize(orm,zr,interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,82])
 
 # SUMMIT shimoliy yuzi: 10.4 m da bitta bronza qovurg'a bog'lami, orasi moviy-yashil shisha, och gorizontal oynalar
 def shisha(f,wm,nx,fl,col,tr,fr,sp=None,vr=.12,curt=.12,th=.05,h=3.6,sel=.05,ltr='#7fa4ae'):

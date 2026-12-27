@@ -54,7 +54,7 @@ function groundAll(d) {
   mesh((...a) => { for (const g of d.G) if (g[0] === 0) flat(...a, g[1], g[2], -.27, 3, '#e2ddc6'); }, lift(MAT.mays, 2));
   mesh((...a) => { for (const g of d.G) if (g[0] === 1) flat(...a, g[1], g[2], -.22, 6, '#1cc0e6'); for (const w of d.W) ribbon(...a, w[1], w[0] / 10, -.22, 6, '#2b9fc0'); }, lift(MAT.suv, 3));
   mesh((...a) => { for (const r of d.R) if (r[0] === 4) ribbon(...a, r[2], r[1] / 10, -.16, 2, '#d8d2c6'); }, lift(MAT.brus, 4));
-  mesh((...a) => { for (const r of d.R) if (r[0] < 4) ribbon(...a, r[2], r[1] / 10, -.1 + (3 - r[0]) * .02, 3.75, '#efeae2'); }, lift(MAT.asph, 5));
+  mesh((...a) => { for (const r of d.R) if (r[0] < 4) ribbon(...a, r[2], r[1] / 10, -.1 + (3 - r[0]) * .02, 3.75, '#e4e9f0'); }, lift(MAT.asph, 5));
 }
 
 // ---------- Binolar ----------
@@ -109,7 +109,7 @@ function streetPart(b, s0, s1) { // yugurish yo'li: qoplama, bordyur, yo'lak, ch
   const side = (l, y0, y1, col, a, z) => { const A = RT.at(a, {}), B = RT.at(z, {}), v = (f, y, s) => [f.x + Math.cos(f.h) * l(s), y, f.z + Math.sin(f.h) * l(s)], q = [v(A, y0, a), v(B, y0, z), v(B, y1, z), v(A, y1, a)]; b.poly(l(a) > 0 ? q.reverse() : q, col); };
   for (let s = s0; s < s1; s += SEC) {
     const e = Math.min(s1, s + SEC); if (inMall(s) && inMall(e)) continue;
-    const [, nm] = RT.sec(s), th = theme(s) !== 'kocha' || mallYol(s), [L, Rr] = RT.lr(s + 20), qz = /Qizil/.test(nm), rk = qz ? 'suvoq' : th ? (mallYol(s) ? 'gran' : 'brus') : 'asph'; strip(Lf(0), Rf(0), .02, rk, qz ? '#9a665f' : rk === 'gran' ? '#f1ede6' : rk === 'asph' ? '#efeae2' : '#f4eee4', s, e, 1);
+    const [, nm] = RT.sec(s), th = theme(s) !== 'kocha' || mallYol(s), [L, Rr] = RT.lr(s + 20), qz = /Qizil/.test(nm), rk = qz ? 'suvoq' : th ? (mallYol(s) ? 'gran' : 'brus') : 'asph'; strip(Lf(0), Rf(0), .02, rk, qz ? '#9a665f' : rk === 'gran' ? '#f1ede6' : rk === 'asph' ? '#e4e9f0' : '#f4eee4', s, e, 1);
     for (let a = s; a < e; a += 4) { if (RT.cross(a + 2) || inMall(a + 2)) continue; if (bogYol(s)) { const z = Math.min(e, a + 4); strip(Lf(-.3), Lf(0), .06, 'gran', '#e6e2da', a, z); strip(Rf(0), Rf(.3), .06, 'gran', '#e6e2da', a, z); side(Lf(-.3), -.3, .06, '#cfcbc2', a, z); side(Rf(.3), -.3, .06, '#cfcbc2', a, z); continue; } const z = Math.min(e, a + 4); if (!th) { strip(Lf(-5.1), Lf(-3.9), .168, 'suvoq', '#a9574a', a, z); strip(Rf(3.9), Rf(5.1), .168, 'suvoq', '#a9574a', a, z); } strip(Lf(-5.2), Lf(-.2), .16, 'brus', '#f0eadf', a, z); strip(Rf(.2), Rf(5.2), .16, 'brus', '#f0eadf', a, z); strip(Lf(-.2), Lf(0), .17, 'gran', '#e2ded6', a, z); strip(Rf(0), Rf(.2), .17, 'gran', '#e2ded6', a, z); side(Lf(0), .02, .17, '#b5b1a9', a, z); side(Rf(0), .02, .17, '#b5b1a9', a, z); }
     if (!th) {
       const W = L + Rr, xs = [-LANE / 2, LANE / 2]; for (let x = -4.6; x > -L + 2; x -= 3.6) xs.push(x); for (let a = s; a < e; a += 6) if (!RT.cross(a) && !RT.cross(a + 3)) for (const x of xs) strip(x - .065, x + .065, .035, 'suvoq', '#e4e2da', a, a + 3);

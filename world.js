@@ -24,16 +24,17 @@ let loaded = 0;
 const track0 = p => { waits.push(p); p.then(() => { loaded++; const e = document.getElementById('lb'); if (e) e.style.width = loaded / waits.length * 100 + '%'; }); return p; };
 // Tarqatish nusxasida (window.PAKET) fayllar paketlarga yig'ilgan bo'ladi: paket.py
 const PACK = {}, asked = {}, src = (u, f) => window.PAKET ? (asked[f] ||= fetch(`p/${f}.json`).then(r => r.json()).then(j => { Object.assign(PACK, j); })).then(() => PACK[u]) : Promise.resolve(u);
-const picture = (u, f) => src(u, f).then(q => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = q; }));
+const picture = (u, f) => src(u, f).then(q => new Promise((ok, no) => { const i = new Image(); i.onload = () => { if (window.PAKET && f === 't') delete PACK[u]; ok(i); }; i.onerror = no; i.src = q; }));
 function tex(url, srgb = true, rep = true) {
-  const t = new THREE.Texture(); track0(picture(url, 't').then(i => { t.image = i; t.needsUpdate = true; }, () => {}));
+  const t = new THREE.Texture(); track0(picture(url, 't').then(i => { t.image = i; t.needsUpdate = true; boshat(t); }, () => {}));
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 12; return t;
 }
-const T = (n, s) => tex(`t/${n}.webp`, s);
+const boshat = t => { t.onUpdate = () => { const i = t.image; if (!i || !i.width) return; if (i.getContext) { t.image = { width: i.width, height: i.height }; i.width = i.height = 1; } else t.image = { width: i.width, height: i.height }; t.onUpdate = null; }; return t; };
+const TC = {}, T = (n, s = true) => TC[n + s] ||= tex(`t/${n}.webp`, s); // bir rasm - bir marta yuklanadi
 
 // Yozuvlar uchun umumiy tekstura
 const atlas = (() => {
-  const c = document.createElement('canvas'); c.width = 2048; c.height = 4096;
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
   const x = c.getContext('2d'), map = {}, list = [], t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 12;
   const paint = ([text, bg, fg], i) => {
     const px = (i % 4) * 512, py = (i >> 2) * 128, g = x.createLinearGradient(0, py, 0, py + 128); x.fillStyle = bg; x.fillRect(px, py, 512, 128);
@@ -43,18 +44,18 @@ const atlas = (() => {
     x.fillText(text, px + 256, py + 69);
   };
   if (document.fonts) document.fonts.load('700 80px Rubik').then(() => { list.forEach(paint); t.needsUpdate = true; }).catch(() => {});
-  return { tex: t, uv(text, bg, fg) {
+  return { list, tex: t, uv(text, bg, fg) {
     const k = text + bg + fg;
-    if (!map[k]) { const i = list.length % 128, px = (i % 4) * 512, py = (i >> 2) * 128; list.push([text, bg, fg]); paint(list[i], i); t.needsUpdate = true; map[k] = [(px + 2) / 2048, 1 - (py + 126) / 4096, (px + 510) / 2048, 1 - (py + 2) / 4096]; }
+    if (!map[k]) { const i = list.length % 32, px = (i % 4) * 512, py = (i >> 2) * 128; list.push([text, bg, fg]); paint(list[i], i); t.needsUpdate = true; map[k] = [(px + 2) / 2048, 1 - (py + 126) / 1024, (px + 510) / 2048, 1 - (py + 2) / 1024]; }
     return map[k];
   } };
 })();
 
 // Taxtachasiz harflar: niqob 1024x256, rang uchdan olinadi
-const HARF = (() => { const c = document.createElement('canvas'); c.width = 2048; c.height = 4096; const x = c.getContext('2d'), map = {}, list = [], t = new THREE.CanvasTexture(c); t.anisotropy = 16; x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 4096);
+const HARF = window.HARF_ = (() => { const c = document.createElement('canvas'); c.width = 2048; c.height = 4096; const x = c.getContext('2d'), map = {}, list = [], t = new THREE.CanvasTexture(c); t.anisotropy = 16; t.format = THREE.RGFormat; x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 4096);
   const paint = ([s, font, sp], i) => { const X = (i % 2) * 1024, Y = (i >> 1) * 256; x.fillStyle = '#000'; x.fillRect(X, Y, 1024, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; const L = s.split('|'); let z = L.length > 1 ? 104 : 190; if ('letterSpacing' in x) x.letterSpacing = sp + 'px'; do { x.font = font.replace('$', z); z -= 3; } while (Math.max(...L.map(q => x.measureText(q).width)) > 1000); L.forEach((q, k) => x.fillText(q, X + 512, Y + 134 + (k - (L.length - 1) / 2) * z * 1.05)); };
   if (document.fonts) document.fonts.load('700 80px Rubik').then(() => { list.forEach(paint); t.needsUpdate = true; }).catch(() => {});
-  return { tex: t, uv(s, font, sp) { const k = s + font + sp; if (!map[k]) { const i = list.length; list.push([s, font, sp]); paint(list[i], i); t.needsUpdate = true; const X = (i % 2) * 1024, Y = (i >> 1) * 256; const L = s.split('|'), q = Math.min(1016, Math.max(...L.map(v => x.measureText(v).width)) * 1.06 + 8); map[k] = [(X + 512 - q / 2) / 2048, 1 - (Y + 254) / 4096, (X + 512 + q / 2) / 2048, 1 - (Y + 2) / 4096, q / 252]; } return map[k]; } }; })();
+  return { list, tex: t, uv(s, font, sp) { const k = s + font + sp; if (!map[k]) { const i = list.length; list.push([s, font, sp]); paint(list[i], i); t.needsUpdate = true; const X = (i % 2) * 1024, Y = (i >> 1) * 256; const L = s.split('|'), q = Math.min(1016, Math.max(...L.map(v => x.measureText(v).width)) * 1.06 + 8); map[k] = [(X + 512 - q / 2) / 2048, 1 - (Y + 254) / 4096, (X + 512 + q / 2) / 2048, 1 - (Y + 2) / 4096, q / 252]; } return map[k]; } }; })();
 
 // ---------- Materiallar ----------
 const VC = { vertexColors: true }, std = o => new THREE.MeshStandardMaterial({ ...VC, ...o }), lam = o => new THREE.MeshLambertMaterial({ ...VC, ...o });
@@ -362,14 +363,16 @@ const OUTFITS = [
   { id: 'chopon', name: 'Beqasam kamzul', price: 3000, yigit: ['m07', 'beqasam', 1], qiz: ['f05', 'beqasam', 1] }, { id: 'oltin', name: 'Oltin zar kamzul', price: -1, yigit: ['m07', 'zar', 1], qiz: ['f05', 'zar', 1] },
 ];
 let ANIM = {}; track0(fetch('m/anim.json').then(r => r.json()).then(j => { ANIM = j; }));
+// Yo'lovchilar uchun rasm kichraytiriladi; videoxotiraga chiqqan rasmning nusxasi bo'shatiladi
+const kichik = (i, s) => { const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, s, s); return c; };
 const GL = new THREE.GLTFLoader(), bodies = {};
 const skin = o => { const m = new THREE.MeshStandardMaterial(o); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
  float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.34,.13,.07)*(.18+rim*.75)*step(.25,diffuseColor.r);`); }; return m; };
 function body(id, own) {
-  if (own) return body(id).then(b => nusxa(b, own)); const key = id; return bodies[key] || (bodies[key] = src(`m/${id}.json`, id).then(q => typeof q === 'string' ? fetch(q).then(r => r.json()) : q).then(j => GL.parseAsync(Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer, '')).then(async ({ scene }) => {
-    const got = [], t = (n, s = true) => { const q = new THREE.Texture(); got.push(picture(`m/${id}_${n}.webp`, id).then(i => { q.image = i; q.needsUpdate = true; }, () => {})); q.flipY = false; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.anisotropy = 8; if (s) q.colorSpace = THREE.SRGBColorSpace; return q; }, NM = { normalScale: new THREE.Vector2(.9, .9) };
+  if (own && own !== 2) return body(id, 2).then(b => nusxa(b, own)); const yen = own === 2, key = yen ? id + '_y' : id; return bodies[key] || (bodies[key] = src(`m/${id}.json`, id).then(q => typeof q === 'string' ? fetch(q).then(r => r.json()) : q).then(j => GL.parseAsync(Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer, '')).then(async ({ scene }) => {
+    const got = [], t = (n, s = true) => { const q = new THREE.Texture(); got.push(picture(`m/${id}_${n}.webp`, id).then(i => { q.image = yen ? kichik(i, n === 'b' ? 768 : n === 'h' ? 640 : 256) : i; q.needsUpdate = true; boshat(q); }, () => {})); q.flipY = false; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.anisotropy = 8; if (s) q.colorSpace = THREE.SRGBColorSpace; return q; }, NM = { normalScale: new THREE.Vector2(.9, .9) };
     const bones = {}, mats = {}; scene.traverse(o => { if (o.name.startsWith('Bip01')) { bones[o.name] = o; o.rest = o.quaternion.clone(); o.p0 = o.position.clone(); } if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; const k = o.material.name;
-      o.material = mats[k] = mats[k] || (k === 'head' ? skin({ map: t('h'), normalMap: t('hn', false), roughness: .56, ...NM }) : k === 'opacity' ? new THREE.MeshStandardMaterial({ map: t('o'), alphaTest: .38, roughness: .7, side: THREE.DoubleSide }) : k === 'equipment' ? new THREE.MeshStandardMaterial({ map: t('e'), roughness: .6 }) : new THREE.MeshStandardMaterial({ map: t('b'), normalMap: t('bn', false), roughness: .86, ...NM })); });
+      o.material = mats[k] = mats[k] || (yen ? (k === 'head' ? skin({ map: t('h'), roughness: .58 }) : new THREE.MeshStandardMaterial(k === 'opacity' ? { map: t('o'), alphaTest: .38, roughness: .7, side: THREE.DoubleSide } : { map: t('b'), roughness: .86 })) : k === 'head' ? skin({ map: t('h'), normalMap: t('hn', false), roughness: .56, ...NM }) : k === 'opacity' ? new THREE.MeshStandardMaterial({ map: t('o'), alphaTest: .38, roughness: .7, side: THREE.DoubleSide }) : k === 'equipment' ? new THREE.MeshStandardMaterial({ map: t('e'), roughness: .6 }) : new THREE.MeshStandardMaterial({ map: t('b'), normalMap: t('bn', false), roughness: .86, ...NM })); });
     scene.rotation.y = Math.PI; await Promise.all(got); return { id, scene, bones, mats, base: mats.body.map, skins: {} };
   }));
 }

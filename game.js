@@ -101,6 +101,7 @@ const skyline = (() => {
 })();
 function size() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 68 : 52; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); save(); location.reload(); }); // telefon videoxotirani olib qo'ysa, o'yin qayta ochiladi
 
 const env = {}, C = v => new THREE.Color(v);
 for (const z of [...ZONES, { env: MALLENV }]) for (const k of ['top', 'bot', 'sun', 'hs', 'hg', 'sil']) z.env[k] = C(z.env[k]);
