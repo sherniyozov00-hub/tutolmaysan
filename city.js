@@ -13,7 +13,7 @@ const ZONES = [
   { id: 'bulvar', name: 'Boulevard', a: 2894, start: 3030, pl: [['Bulvar boshi', 3080], ['Bulvar favvorasi', 3199], ['Bulvar kafelari', 3320]], env: { ...day, sun: '#ffeacb', hs: '#cfdff0', hg: '#a89a80' } },
 ];
 const inMall = s => { const r = RT.wrap(s); return r > RT.m0 - 1 && r < RT.m1 + 1; };
-const MALLENV = { top: '#3f7cc0', bot: '#e3e8ea', sun: '#fff4e2', si: .9, hs: '#fffaf2', hg: '#f1eadf', hi: 2.3, sil: '#d9d2c5', lm: .5, ex: 1.08 };
+const MALLENV = { top: '#3f7cc0', bot: '#e3e8ea', sun: '#fff4e2', si: .9, hs: '#fffaf2', hg: '#f1eadf', hi: 2.3, sil: '#d9d2c5', lm: .5, ex: .97 };
 
 function route(d) {
   const P = d.route, n = P.length / 2, st = d.step, L = (n - 1) * st, lp = d.loop * st, H = new Float32Array(n), K = new Float32Array(n);
@@ -154,7 +154,7 @@ function part(g) {
 let ALLT = null;
 function treesAll() { if (ALLT) return ALLT; const o = []; for (let i = 0; i < CD.T.length; i += 2) { const x = CD.T[i] / 10, z = CD.T[i + 1] / 10, h = hash(x * 3.7 + z * 1.1), f = hash(z * 7 + x), t = h < .42 ? 'chinor' : h < .58 ? 'terak' : h < .76 ? 'archa' : h < .9 ? 'orik' : 'tol'; o.push({ t, x, y: 0, z, r: f * 6.28, s: ({ chinor: .62, terak: .62, archa: .5, orik: .85, tol: .62 })[t] * (.78 + f * .4), v: Math.floor(f * 9), c: .84 + h * .28 }); }
   for (let a = 4; a < RT.L - 4; a += 9) for (const q of [-1, 1]) { const s0 = Math.floor(a / 40) * 40; if ((a > 1500 && /Yangi/.test(RT.sec(a)[1])) || hash(s0 + (a - s0) * q) >= .9 || RT.cross(a) || mallYol(a) || tor(a) || RT.curve(a - 5, a + 5) > .03) continue; const B = theme(a) === 'piyoda', l = q < 0 ? -RT.lr(a)[0] - 1.9 : RT.lr(a)[1] + 1.9, f = RT.at(a, {}), h = hash(a * q + 9); o.push({ t: B ? 'orik' : h < .8 ? 'chinor' : 'terak', x: f.x + Math.cos(f.h) * l, y: .12, z: f.z + Math.sin(f.h) * l, r: h * 40, s: (B ? .74 : h < .8 ? .6 : .6) * (.88 + hash(a) * .26), v: Math.floor(h * 90), c: .88 + h * .25 }); }
-  o.push(...PLUS); for (const t of o) if (t.t === 'tol' && !t.q) { t.q = 1; t.c *= .74; } return ALLT = o.filter(t => !yolda(t.x, t.z, 5.7)); }
+  o.push(...PLUS); for (const t of o) if (t.t === 'tol' && !t.q) { t.q = 1; t.c *= .58; } return ALLT = o.filter(t => !yolda(t.x, t.z, 5.7)); }
 // Bog' ichidagi yo'l ustiga hech narsa tushmasin
 let BOGN = null; const yolda = (x, z, d) => { if (!BOGN) { BOGN = []; for (let s = 0; s < RT.L; s += 3) if (tor(s)) { const f = RT.at(s, {}); BOGN.push([f.x, f.z]); } } return BOGN.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < d * d); };
 let curSec = -1;

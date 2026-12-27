@@ -305,7 +305,7 @@ function draw(dt) {
   let q = 0; for (const p of sparks) { D.position.set(p.x, p.y, dist - p.s); D.rotation.y = 0; D.scale.setScalar(Math.min(1, p.t * 3.2)); D.updateMatrix(); spark.setMatrixAt(q, D.matrix); spark.setColorAt(q++, p.c); } D.scale.setScalar(1); spark.count = q; spark.instanceMatrix.needsUpdate = true; spark.instanceColor.needsUpdate = true;
   rug.visible = !!power.gilam && run; if (rug.visible) { rug.position.set(px, py - .03, 0); rug.rotation.z = (LX(lane) - px) * -.14; const a = rug.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = Math.sin(rugBase[i * 3 + 2] * 3 + time * 9) * .07 + Math.abs(rugBase[i * 3]) * .08; a.needsUpdate = true; rug.geometry.computeVertexNormals(); }
   shield.visible = !!power.choy && run; shield.position.set(px, py + .9, 0);
-  ENVR[0] = Math.cos(hd); ENVR[1] = Math.sin(hd); const on = kengSoya(S0 + dist); renderer.render(scene, cam); if (on) for (const e of on) e.castShadow = false;
+  ENVR[0] = Math.cos(hd); ENVR[1] = Math.sin(hd); SHAHAR[0] = city.position.x; SHAHAR[1] = city.position.z; SHAHAR[2] = scene.environment === ENVS[1] ? 0 : 1; const on = kengSoya(S0 + dist); renderer.render(scene, cam); if (on) for (const e of on) e.castShadow = false;
 }
 
 // ---------- Ekranlar ----------

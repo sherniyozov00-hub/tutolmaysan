@@ -110,9 +110,9 @@ for j in range(4):
 for i in range(6): f.rect(i*8/6,0,.32,14.4,'#c9cdd0',10);f.shadow(i*8/6+.32,0,.18,14.4,.35)
 f.save('lamel',gm=.70)
 # BoMI pasti: qora ko'zgu shisha
-f=F(9.6,14.4,1024,1536,'#0b1015',17)
+f=F(9.6,14.4,1024,1536,'#1a2027',17)
 for j in range(4):
-    for i in range(8): x,y=i*1.2,j*3.6;f.glass(x+.02,y+.03,1.16,3.54,'#39424c',curt=.03,vr=.12,tilt=.03)
+    for i in range(8): x,y=i*1.2,j*3.6;f.glass(x+.02,y+.03,1.16,3.54,'#4b545d',curt=.05,vr=.12,tilt=.03)
 f.save('qora',gm=.62,gr=.06)
 # Mall yuqori qavati: osmonni aks ettiruvchi kulrang-siyohrang ko'zgu shisha, ingichka to'r
 f=F(12,6.4,1536,820,'#2b2f38',44)
