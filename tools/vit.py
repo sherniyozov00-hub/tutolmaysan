@@ -30,11 +30,6 @@ def shoot():
         b.close();return o
 im=shoot();T=[]
 for k,a in enumerate(im):
-    a=a.astype(np.float32);h,w=a.shape[:2];y,x=np.mgrid[0:h,0:w].astype(np.float32);sh=np.clip(1-np.abs((x+y*.45-420-k*90)%900-120)/95,0,1)*.075+np.clip(1-np.abs((x+y*.45-420-k*90)%900-300)/40,0,1)*.05;a=a*(1-sh[...,None])+sh[...,None]*np.array([255,250,240])
-    def rc(x0,y0,x1,y1,c): a[y0:y1,x0:x1]=c
-    F=(40,36,34)
-    for z in(0,508,1010): rc(z,0,z+15,h,F);rc(z+3,0,z+5,h,(92,86,82))
-    rc(0,0,w,18,F);rc(0,h-34,w,h,(58,54,50));rc(0,h-34,w,h-31,(110,104,98));rc(0,250,w,258,F) if k in(2,3) else 0
-    if k in(2,): rc(492,560,498,760,(205,200,196));rc(526,560,532,760,(205,200,196))
+    a=a.astype(np.float32);h,w=a.shape[:2];y,x=np.mgrid[0:h,0:w].astype(np.float32);pass
     T.append(a)
 cv2.imwrite('/home/claude/runner/t/vitrina.webp',np.clip(np.hstack(T),0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,86]);cv2.imwrite('/home/claude/t/vit.png',cv2.resize(np.hstack(T).astype(np.uint8),(2400,600)))

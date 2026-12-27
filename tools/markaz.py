@@ -4,7 +4,8 @@ from scipy.spatial import cKDTree
 D=json.load(open('/home/claude/dl/map_toshkent-gta/data/tashkent.json'));A=lambda p:np.asarray(p,float).reshape(-1,2)/10
 # burchak nuqtalari: x, z, burilish radiusi, keyingi bo'lak nomi, turi, yarim eni, o'qdan o'ngga surilish
 Y="Yangi Toshkent ko'chasi"
-W=[(-1440,644,26,"Gulobod ko'chasi",'k',0),(-783,707,24,"City Mall kirishi",'p',7),(-820,1128,24,Y,'k',0),(-1233,1092,24,"Kongress-xoll yo'li",'k',0),(-1258,1424,26,"Islom Karimov ko'chasi",'k',0),(-956,1434,26,"Botir Zokirov ko'chasi",'k',0),(-934,1118,24,Y,'k',0),(-1233,1092,60,Y,'k',0),(-1384,1068,40,"Bulvarga kirish",'p',4.4),(-1412,1043.5,40,"Bulvarga kirish",'p',4.4),(-1495,1036.5,20,"Boulevard",'p',5.6),(-1466,641,24,"Gulobod ko'chasi",'k',0)]
+Bg="Tashkent City bog'i";Qz="Qizil yo'lak"
+W=[(-1440,644,26,"Gulobod ko'chasi",'k',0),(-783,707,24,"City Mall kirishi",'p',7),(-820,1128,24,Y,'k',0),(-1233,1092,24,"Kongress-xoll yo'li",'k',0),(-1258,1424,26,"Islom Karimov ko'chasi",'k',0),(-956,1434,26,"Botir Zokirov ko'chasi",'k',0),(-934,1118,24,Y,'k',0),(-1024,1109,24,Bg,'p',4.4),(-1056,1068,60,Bg,'p',4.4),(-1054,1008,26,Qz,'p',4.4),(-1080,995,60,Qz,'p',4.4),(-1113,998,90,Qz,'p',4.4),(-1147,995,90,Qz,'p',4.4),(-1183,983,90,Qz,'p',4.4),(-1215,966,90,Qz,'p',4.4),(-1250,945,90,Qz,'p',4.4),(-1290,908,20,Bg,'p',4.4),(-1370,1062,22,"Bulvarga kirish",'p',4.4),(-1412,1043.5,40,"Bulvarga kirish",'p',4.4),(-1495,1036.5,20,"Boulevard",'p',5.6),(-1466,641,24,"Gulobod ko'chasi",'k',0)]
 P=np.array([w[:2] for w in W],float);n=len(P);seg=[];lab=[]
 for i in range(n):
     a,b,c=P[i-1],P[i],P[(i+1)%n];u=(a-b)/np.linalg.norm(a-b);v=(c-b)/np.linalg.norm(c-b);r=W[i][2];ang=np.arccos(np.clip(u@v,-1,1))
@@ -75,6 +76,7 @@ for i,b in enumerate(D['buildings']):
     if dc>600 and h<18: continue
     lo=min(q[ix[dd.argmin()]][0]*0+hw[ix[dd.argmin()]]+off[ix[dd.argmin()]]+5.4,30) if ((e[dd.argmin()]-q[ix[dd.argmin()]])@right[ix[dd.argmin()]])<0 else hw[ix[dd.argmin()]]-off[ix[dd.argmin()]]+5.2
     if i in BL or (h>18.5 and h<22.6 and -1510<c[0]<-1370 and 660<c[1]<1125): lo=6.6
+    if -1352<c[0]<-905 and 668<c[1]<1086 and h<14: lo=6.4
     if dm<lo-1.2 or any(cv2.pointPolygonTest(p.astype(np.float32).reshape(-1,1,2),(float(z[0]),float(z[1])),False)>=0 for z in q[::5]): skip.append((i,round(h),round(float(dm),1)));continue
     B.append([[int(round(v)) for v in b['p']],b['h'],5 if (i in BL or (-1590<c[0]<-1370 and 660<c[1]<1210)) else b['s'],b['c'],b['rc'],int(min(dm,999))])
     if dm<70:

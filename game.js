@@ -6,7 +6,7 @@ const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFull
 const fmt = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
 let S = { coins: 0, best: 0, own: ['jaket'], fit: 'jaket', who: 'yigit', stamps: {}, streak: 0, last: 0, day: '', prog: [0, 0, 0], paid: [0, 0, 0], mute: false, runs: 0, up: {}, soft: false, from: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-if (S.map !== 2) { S.map = 2; S.from = 1; S.stamps = {}; } // yangi xarita: Tashkent City markazi
+if (S.map !== 3) { S.map = 3; S.from = 1; S.stamps = {}; } // yangi xarita: Tashkent City markazi
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 // ---------- Kunlik vazifalar ----------

@@ -64,12 +64,17 @@ function melonTex() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const vit = T('vitrina');
+// Do'kon oynasi: har 4 m bo'lak chuqur xona. Rasm oldindan (0, 1.6, 7) nuqtadan olingan, nur xona devorlariga urilgan joyidan qayta proyeksiyalanadi.
+function vitMat() { const m = lam({ map: vit, emissiveMap: vit, emissive: '#ffffff', emissiveIntensity: .5 }); m.onBeforeCompile = s => { s.fragmentShader = `vec2 gRoom; float gFr;
+void room(vec2 uv, vec3 vp){ vec3 dx=dFdx(vp),dy=dFdy(vp); vec2 ux=dFdx(uv)*vec2(16.,4.),uy=dFdy(uv)*vec2(16.,4.); float det=ux.x*uy.y-ux.y*uy.x; vec2 q=vec2(uv.x*4.,uv.y); vec2 c=floor(q); vec2 p=(q-c)*4.; gFr=0.; float fw=max(length(vec2(dFdx(q.x),dFdy(q.x))),length(vec2(dFdx(q.y),dFdy(q.y))))*4.; vec2 e=vec2(min(min(p.x,4.-p.x),abs(p.x-2.)+.018),min(p.y-.09,4.-p.y)); gFr=1.-smoothstep(.045-fw*.5,.045+fw*.5,min(e.x,e.y));
+ if(abs(det)<1e-12){gRoom=uv;return;} vec3 T=normalize((dx*uy.y-dy*ux.y)/det),B=normalize((dy*ux.x-dx*uy.x)/det); vec3 v=normalize(-vp); vec3 r=vec3(dot(v,T),dot(v,B),0.); r.z=sqrt(max(.0025,1.-dot(r.xy,r.xy))); float tz=min(.95/r.z,4.2); vec2 h=r.xy*tz; gRoom=vec2(uv.x+h.x/16.,c.y+clamp(p.y+h.y,.03,3.97)/4.); }
+` + s.fragmentShader.replace('#include <map_fragment>', `room(vMapUv,-vViewPosition); vec2 gdx=dFdx(vMapUv),gdy=dFdy(vMapUv); vec4 sampledDiffuseColor=textureGrad(map,gRoom,gdx,gdy); diffuseColor*=mix(sampledDiffuseColor,vec4(.035,.033,.031,1.),gFr);`).replace('#include <emissivemap_fragment>', `vec4 emissiveColor=textureGrad(emissiveMap,gRoom,gdx,gdy); totalEmissiveRadiance*=emissiveColor.rgb*(1.-gFr);`); }; m.customProgramCacheKey = () => 'xona'; return m; }
 const MAT = {
   lit: lam({}), glow: new THREE.MeshBasicMaterial(VC), sign: new THREE.MeshLambertMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: .32 }),
   shine: std({ roughness: .3, metalness: .25 }), oyna: std({ roughness: .06, metalness: .55 }), metal: std({ roughness: .42, metalness: .75 }), suv: std({ roughness: .05, metalness: .3 }),
   asph: lam(nl('asph', .8)), brus: lam(nl('brus')), brusq: lam(nl('brusq')), gran: lam(nl('gran', .7)), gisht: lam(nl('gisht')), suvoq: lam(nl('suvoq', .6)), yog: lam(nl('yog')), mays: lam({ map: T('mays') }),
   panel: facade('panel'), uy: facade('uy'), tosh: facade('tosh'),
-  vitrina: lam({ map: vit, emissiveMap: vit, emissive: '#ffffff', emissiveIntensity: .5 }),
+  vitrina: vitMat(),
   lampa: lam({ emissive: '#ffd9a0', emissiveIntensity: .15 }), ot: lam({ map: bladeTex(), alphaTest: .4, side: THREE.DoubleSide }), gilam: lam({ map: rugTex(), side: THREE.DoubleSide }), tarvuz: std({ map: melonTex(), roughness: .45 }),
 };
 NIGHT.push([MAT.lampa, 2.2], [MAT.vitrina, .55], [MAT.sign, .55]);
