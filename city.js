@@ -3,7 +3,7 @@
 const city = new THREE.Group(); let CD, RT;
 const SEC = 40, GRP = 80, hash = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
-const day = { top: '#3f7cc0', bot: '#cadded', sun: '#ffe8c8', si: 3.8, hs: '#c6d8ec', hg: '#a0968a', hi: 2.05, sil: '#b3c0c9', lm: 0, ex: 1.14 };
+const day = { top: '#3f7cc0', bot: '#c0d8ee', sun: '#ffe8c8', si: 3.8, hs: '#c6d8ec', hg: '#a0968a', hi: 2.05, sil: '#b3c0c9', lm: 0, ex: 1.14 };
 const ZONES = [
   { id: 'city', name: 'Gulobod ko‘chasi', a: 0, start: 6, pl: [['Gulobod', 150], ['Bog‘ kirishi', 330], ['Park in Mall', 455]], env: { ...day } },
   { id: 'mall', name: 'Tashkent City Mall', a: 505, start: 604, pl: [['Summit minorasi', 640], ['City Mall atriumi', 750], ['Janubiy maydon', 925]], env: { ...day } },
@@ -22,7 +22,7 @@ function route(d) {
   const wrap = s => s < 0 ? 0 : s < L ? s : lp + (s - lp) % (L - lp);
   return { L, lp, wrap, m0: d.mall[0] * st, m1: d.mall[1] * st,
     // s - yo'l bo'ylab metr; x, z - joy; h - yo'nalish
-    at(s, o = {}) { const w = wrap(s) / st, i = Math.min(n - 2, Math.floor(w)), t = w - i; o.x = (P[i * 2] + (P[i * 2 + 2] - P[i * 2]) * t) / 10; o.z = (P[i * 2 + 1] + (P[i * 2 + 3] - P[i * 2 + 1]) * t) / 10; o.h = H[i] + (H[i + 1] - H[i]) * t; return o; },
+    at(s, o = {}) { const w = wrap(s) / st, i = Math.min(n - 2, Math.floor(w)), t = w - i; const a = Math.max(0, i - 1) * 2, q = Math.min(n - 1, i + 2) * 2, y = i * 2, cr = (A, B, C, D) => (B + .5 * t * (C - A + t * (2 * A - 5 * B + 4 * C - D + t * (3 * (B - C) + D - A)))) / 10; o.x = cr(P[a], P[y], P[y + 2], P[q]); o.z = cr(P[a + 1], P[y + 1], P[y + 3], P[q + 1]); o.h = H[i] + (H[i + 1] - H[i]) * t; return o; },
     curve(a, b) { let m = 0; for (let s = a; s <= b; s += 4) m = Math.max(m, K[Math.min(n - 1, Math.round(wrap(s) / st))]); return m; },
     near(x, z) { let b = 0, m = 1e18; for (let i = 0; i < n; i++) { const e = (P[i * 2] / 10 - x) ** 2 + (P[i * 2 + 1] / 10 - z) ** 2; if (e < m) { m = e; b = i; } } return b * st; },
     // yo'lak o'qidan chap va o'ng bordyurgacha masofa
@@ -105,7 +105,7 @@ function building(b, d, i, near, only) {
 }
 function streetPart(b, s0, s1) { // yugurish yo'li: qoplama, bordyur, yo'lak, chiziqlar, chiroqlar
   const ev = (l, s) => typeof l === 'function' ? l(s) : l, Lf = k => s => -RT.lr(s)[0] + k, Rf = k => s => RT.lr(s)[1] + k;
-  const strip = (l0, l1, y, key, col, a, z, hole) => { const t = TILE[key][0], g = new THREE.BufferGeometry(), P = [], U = []; for (let s = a; s < z; s += 4) { if (hole && inMall(s + 2)) continue; const e = Math.min(z, s + 4), A = RT.at(s, {}), B = RT.at(e, {}), v = (f, l) => [f.x + Math.cos(f.h) * l, y, f.z + Math.sin(f.h) * l], q = [ev(l0, s), ev(l1, s), ev(l1, e), ev(l0, e)], p = [v(A, q[0]), v(A, q[1]), v(B, q[2]), v(B, q[3])], u = [[q[0], s], [q[1], s], [q[2], e], [q[3], e]]; for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...p[i]); U.push(u[i][0] / t, u[i][1] / t); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); b.add(g, 0, 0, 0, col, { m: key, own: [1, 1] }); };
+  const strip = (l0, l1, y, key, col, a, z, hole) => { const t = TILE[key][0], g = new THREE.BufferGeometry(), P = [], U = []; for (let s = a, e; s < z - .001; s = e) { e = Math.min(z, s + (RT.curve(s - 2, s + 6) > 1 / 160 ? 1 : 4)); if (hole && inMall(s + 2)) continue; const A = RT.at(s, {}), B = RT.at(e, {}), v = (f, l) => [f.x + Math.cos(f.h) * l, y, f.z + Math.sin(f.h) * l], q = [ev(l0, s), ev(l1, s), ev(l1, e), ev(l0, e)], p = [v(A, q[0]), v(A, q[1]), v(B, q[2]), v(B, q[3])], u = [[q[0], s], [q[1], s], [q[2], e], [q[3], e]]; for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...p[i]); U.push(u[i][0] / t, u[i][1] / t); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); b.add(g, 0, 0, 0, col, { m: key, own: [1, 1] }); };
   const side = (l, y0, y1, col, a, z) => { const A = RT.at(a, {}), B = RT.at(z, {}), v = (f, y, s) => [f.x + Math.cos(f.h) * l(s), y, f.z + Math.sin(f.h) * l(s)], q = [v(A, y0, a), v(B, y0, z), v(B, y1, z), v(A, y1, a)]; b.poly(l(a) > 0 ? q.reverse() : q, col); };
   for (let s = s0; s < s1; s += SEC) {
     const e = Math.min(s1, s + SEC); if (inMall(s) && inMall(e)) continue;
@@ -154,7 +154,7 @@ function part(g) {
 let ALLT = null;
 function treesAll() { if (ALLT) return ALLT; const o = []; for (let i = 0; i < CD.T.length; i += 2) { const x = CD.T[i] / 10, z = CD.T[i + 1] / 10, h = hash(x * 3.7 + z * 1.1), f = hash(z * 7 + x), t = h < .42 ? 'chinor' : h < .58 ? 'terak' : h < .76 ? 'archa' : h < .9 ? 'orik' : 'tol'; o.push({ t, x, y: 0, z, r: f * 6.28, s: ({ chinor: .62, terak: .62, archa: .5, orik: .85, tol: .62 })[t] * (.78 + f * .4), v: Math.floor(f * 9), c: .84 + h * .28 }); }
   for (let a = 4; a < RT.L - 4; a += 9) for (const q of [-1, 1]) { const s0 = Math.floor(a / 40) * 40; if ((a > 1500 && /Yangi/.test(RT.sec(a)[1])) || hash(s0 + (a - s0) * q) >= .9 || RT.cross(a) || mallYol(a) || tor(a) || RT.curve(a - 5, a + 5) > .03) continue; const B = theme(a) === 'piyoda', l = q < 0 ? -RT.lr(a)[0] - 1.9 : RT.lr(a)[1] + 1.9, f = RT.at(a, {}), h = hash(a * q + 9); o.push({ t: B ? 'orik' : h < .8 ? 'chinor' : 'terak', x: f.x + Math.cos(f.h) * l, y: .12, z: f.z + Math.sin(f.h) * l, r: h * 40, s: (B ? .74 : h < .8 ? .6 : .6) * (.88 + hash(a) * .26), v: Math.floor(h * 90), c: .88 + h * .25 }); }
-  o.push(...PLUS); return ALLT = o.filter(t => !yolda(t.x, t.z, 5.7)); }
+  o.push(...PLUS); for (const t of o) if (t.t === 'tol' && !t.q) { t.q = 1; t.c *= .74; } return ALLT = o.filter(t => !yolda(t.x, t.z, 5.7)); }
 // Bog' ichidagi yo'l ustiga hech narsa tushmasin
 let BOGN = null; const yolda = (x, z, d) => { if (!BOGN) { BOGN = []; for (let s = 0; s < RT.L; s += 3) if (tor(s)) { const f = RT.at(s, {}); BOGN.push([f.x, f.z]); } } return BOGN.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < d * d); };
 let curSec = -1;

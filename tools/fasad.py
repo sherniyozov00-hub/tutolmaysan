@@ -51,8 +51,8 @@ def shisha(f,wm,nx,fl,col,tr,fr,sp=None,vr=.12,curt=.12,th=.05,h=3.6,sel=.05,ltr
         f.rect(0,j*h-.025,wm,.06,fr,1,.5);f.rect(0,j*h+.905,wm,.045,fr,1,.5)
 # shimoliy yuz: to'q ko'k shisha, bronza bog'lam (2 och chiziq orasida to'q tirqish) va shisha ustida yakka och qovurg'alar
 f=F(10.4,14.4,1536,2048,'#1a2833',11);shisha(f,10.4,8,4,'#40505a','#38474f','#5c6b72',curt=.05,sel=.07,ltr='#6f98a4')
-for d,w,c in((0,.13,'#d8c6a4'),(.13,.17,'#6b5d4a'),(.30,.10,'#2f2a24'),(.40,.20,'#9c8768'),(.60,.10,'#2f2a24'),(.70,.17,'#6b5d4a'),(.87,.13,'#cdb995')): f.rect(4.68+d,0,w,14.4,c,8 if c[1] in 'cd9' else 1,.35)
-for x in(2.6,3.9,7.15,8.45): f.rect(x-.035,0,.07,14.4,'#b8b09c',5,.4)
+for d,w,c in((0,.13,'#b3a17e'),(.13,.17,'#6b5d4a'),(.30,.10,'#2f2a24'),(.40,.20,'#7d6d54'),(.60,.10,'#2f2a24'),(.70,.17,'#6b5d4a'),(.87,.13,'#a89675')): f.rect(4.68+d,0,w,14.4,c,8 if c[1] in 'cd9' else 1,.35)
+for x in(2.6,3.9,7.15,8.45): f.rect(x-.035,0,.07,14.4,'#8f8877',5,.4)
 f.shadow(5.68,0,.22,14.4,.5);f.save('summitN',gm=.70)
 # g'arbiy yuz: moviy-yashil shisha, ingichka och to'r
 f=F(9.6,14.4,1280,1920,'#22323c',21);shisha(f,9.6,8,4,'#5f8a93','#58808a','#a9c0bd',vr=.24,curt=.06,sel=.09,ltr='#a8cfca')
@@ -122,7 +122,7 @@ f.save('kuzgu',gm=.76,gr=.05)
 # AloqaBank o'rtasi: kulrang-moviy shisha, har qavatda ingichka och belbog'
 f=F(9,14.4,1080,1728,'#2a3a40',18)
 for j in range(4):
-    for i in range(6): x,y=i*1.5,j*3.6;f.glass(x+.02,y+.95,1.46,2.6,'#55646a',vr=.12,curt=.06);f.glass(x+.02,y+.05,1.46,.86,'#86a5a9',vr=.06,curt=0,room=0)
+    for i in range(6): x,y=i*1.5,j*3.6;f.glass(x+.02,y+.95,1.46,2.6,'#55646a',vr=.12,curt=.06);f.glass(x+.02,y+.05,1.46,.86,'#8b9fa3',vr=.06,curt=0,room=0)
     f.rect(0,j*3.6-.02,9,.06,'#3d5058',1,.4);f.rect(0,j*3.6+.9,9,.05,'#3d5058',1,.4)
 f.save('aloqaC',gm=.68)
 # Nest One: uch qavatli guruhlar - tik ustunlar, har 3 qavatda och gorizontal belbog', ayrim oraliqda balkon

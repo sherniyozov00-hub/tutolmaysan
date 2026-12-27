@@ -1,0 +1,4 @@
+from v import *
+go(["""(async()=>{const g=__game;g.start();await new Promise(r=>setTimeout(r,14000));for(const s of [60,560,720,1150,1500,1800,2060,2500,2700,3100]){g.go(s);for(let i=0;i<4;i++){g.safe(1);g.step(.02);g.draw(.1)}}
+const S=new Map();g.scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)for(const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','alphaMap']){const t=m[k];if(t&&t.image&&t.image.width)S.set(t.source.uuid+(t.colorSpace),[t.image.width,t.image.height,t.image.src?String(t.image.src).slice(-24):t.image.constructor.name])}});
+let mb=0;const L=[...S.values()].map(v=>[+(v[0]*v[1]*4*1.333/1e6).toFixed(1),v[0],v[1]]);for(const l of L)mb+=l[0];L.sort((a,b)=>b[0]-a[0]);const H={};for(const l of L){const k=l[1]+'x'+l[2];H[k]=(H[k]||0)+1}return ['MB',mb|0,HARF.list.length,atlas.list.length,L.length,H]})()"""],'x.png')

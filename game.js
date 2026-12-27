@@ -87,7 +87,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(2300, 32, 20), new THREE.Sha
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float v=0.,w=.5;for(int i=0;i<6;i++){v+=w*n2(p);p=p*2.03+vec2(1.7,9.2);w*=.5;}return v;}
-  void main(){vec3 n=normalize(d);vec3 c=mix(b,a,pow(smoothstep(-.02,.62,n.y),.58));
+  void main(){vec3 n=normalize(d);vec3 c=mix(b,a,pow(smoothstep(-.02,.52,n.y),.62));
   if(n.y>.02){vec2 p=n.xz/(n.y+.18)*1.15;float f=fb(p+fb(p*.8)*.6),k=smoothstep(.60,.92,f)*smoothstep(.03,.3,n.y),sh=smoothstep(.45,.9,fb(p+vec2(.12,-.08)));c=mix(c,mix(vec3(1.02),b*.82,sh*.75),k*.8);}
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
