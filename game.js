@@ -65,10 +65,22 @@ function music() {
 const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 const DPR = devicePixelRatio || 1, top = () => S.soft ? Math.min(DPR, 1.6) : Math.min(DPR, 3); let ratio = top(); renderer.setPixelRatio(ratio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .25, 2600); scene.fog = new THREE.Fog('#c3dbee', 160, 1500);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .25, 2600); scene.fog = new THREE.Fog('#c3dbee', 380, 2600);
 const hemi = new THREE.HemisphereLight('#fff', '#ccc', 1.6), sun = new THREE.DirectionalLight('#fff', 2.4); scene.add(hemi, sun, sun.target);
 sun.position.set(-13, 21, 6); sun.target.position.set(0, 0, -9); sun.castShadow = true; sun.shadow.mapSize.set(3072, 3072); sun.shadow.bias = -.0005; sun.shadow.normalBias = .035; sun.shadow.radius = 2.5;
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 46, bottom: -11, near: 1, far: 90 });
+// Keng soya: shahar bilan birga qotgan, 12 metrda bir marta qayta chiziladi
+const sunF = new THREE.DirectionalLight('#000', 1); scene.add(sunF, sunF.target); sunF.castShadow = true; sunF.shadow.autoUpdate = false; sunF.shadow.mapSize.set(3072, 3072); sunF.shadow.bias = -.0006; sunF.shadow.normalBias = .12; sunF.shadow.radius = 1.6;
+Object.assign(sunF.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 620 });
+const FM = new THREE.Matrix4(), FC = new THREE.Matrix4(), _fi = new THREE.Matrix4(); let fs = -1e9, fn = 0, fk = 0;
+const YOQ = () => YOQ.s ||= new Set([MAT.oynaT, MAT.suvJ, MAT.glow, MAT.sign, MAT.gran, MAT.brus, MAT.asph, MAT.suv, MAT.led, MAT.pol, MAT.ot, MAT.vitrina]);
+function kengSoya(s) {
+  city.updateMatrixWorld(true); const n = city.children.length; fk++;
+  if (Math.abs(s - fs) > 12 || (n !== fn && fk > 20)) { fs = s; fn = n; fk = 0; const on = []; city.traverse(e => { if (e.isMesh && !e.castShadow && e.visible && !YOQ().has(e.material) && !e.userData.soyasiz) { e.castShadow = true; on.push(e); } });
+    const d = _v3.copy(sun.position).sub(sun.target.position).normalize(); sunF.target.position.set(0, 0, -62); sunF.position.copy(sunF.target.position).addScaledVector(d, 330); sunF.updateMatrixWorld(); sunF.target.updateMatrixWorld(); sunF.shadow.needsUpdate = true; FC.copy(city.matrixWorld); sunF.shadow.updateMatrices(sunF); FM.copy(sunF.shadow.matrix); return on; }
+  sunF.shadow.matrix.copy(FM).multiply(FC).multiply(_fi.copy(city.matrixWorld).invert()); return 0;
+}
+const _v3 = new THREE.Vector3();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() } },
   vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `varying vec3 d;uniform vec3 a;uniform vec3 b;
@@ -96,7 +108,7 @@ for (const k in ZONES[0].env) env[k] = ZONES[0].env[k].clone ? ZONES[0].env[k].c
 function light(z, f) {
   for (const k in env) if (env[k].isColor) env[k].lerp(z.env[k], f); else env[k] += (z.env[k] - env[k]) * f;
   sky.material.uniforms.a.value.copy(env.top); sky.material.uniforms.b.value.copy(env.bot); scene.fog.color.copy(env.bot);
-  sun.color.copy(env.sun); sun.intensity = env.si; hemi.color.copy(env.hs); hemi.groundColor.copy(env.hg); hemi.intensity = env.hi; skyline.material.color.copy(env.sil); skyline.visible = false; for (const [m, k] of NIGHT) m.emissiveIntensity = (m.userData.e0 ??= m.emissiveIntensity) + env.lm * k; renderer.toneMappingExposure = env.ex; scene.environment = ENVS[z.id === 'mall' ? 1 : z.env.lm > .3 ? 2 : 0];
+  sun.color.copy(env.sun); sun.intensity = env.si; hemi.color.copy(env.hs); hemi.groundColor.copy(env.hg); hemi.intensity = env.hi; skyline.material.color.copy(env.sil); skyline.visible = false; for (const [m, k] of NIGHT) m.emissiveIntensity = (m.userData.e0 ??= m.emissiveIntensity) + env.lm * k; renderer.toneMappingExposure = env.ex; scene.environment = ENVS[z.env === MALLENV ? 1 : z.env.lm > .3 ? 2 : 0];
 }
 
 // Qahramonlar
@@ -109,6 +121,9 @@ const shield = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 14), new THREE.
 // Shisha va lak uchun haqiqiy osmon va zal akslari
 const ENVS = []; { const pm = new THREE.PMREMGenerator(renderer); await Promise.all(['kun', 'zal_env', 'oqshom'].map((n, i) => picture(`t/${n}.webp`, 't').then(im => { const t = new THREE.Texture(im); t.needsUpdate = true; t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; ENVS[i] = pm.fromEquirectangular(t).texture; }))); { const q = new THREE.Scene(), k = sky.material.clone(); k.uniforms.a.value.set('#5a8dc0'); k.uniforms.b.value.set('#cfe3f2'); const B = c => new THREE.MeshBasicMaterial({ color: c }); q.add(new THREE.Mesh(new THREE.SphereGeometry(90, 32, 20), k)); const f = new THREE.Mesh(new THREE.CircleGeometry(90, 32), B('#77766f')); f.rotation.x = -Math.PI / 2; f.position.y = -2; q.add(f); for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, h = 5 + hash(i) * (i % 5 ? 9 : 30), m = new THREE.Mesh(new THREE.BoxGeometry(7 + hash(i * 3) * 6, h, 6), B(['#8d9aa3', '#b9b3a6', '#5f7d96', '#a39a8a', '#6d8258'][i % 5])); m.position.set(Math.cos(a) * 62, h / 2 - 2, Math.sin(a) * 62); m.lookAt(0, h / 2 - 2, 0); q.add(m); } const s = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 52, 40) })); s.position.set(-40, 48, 38); q.add(s); ENVS[0] = pm.fromScene(q, 0, .1, 200).texture; } }
 forest.bake(renderer); scene.add(city); await buildCity(await fetch('city.json').then(r => r.json()));
+{ // Shisha minoralar shaharning o'zini aks ettiradi: chorrahadan 26 m balandda olingan 6 tomonlama surat
+  const px = -1000, pz = 1106, kat = city.children.filter(e => e.userData.minora), rt = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(1, 2600, rt); city.rotation.y = 0; city.position.set(-px, 0, -pz); sky.rotation.y = 0; forest.fill(treesAll(), px, pz); light(ZONES[0], 1); scene.environment = ENVS[0]; sun.castShadow = sunF.castShadow = false;
+  const q = new THREE.Mesh(new THREE.SphereGeometry(22, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(70, 62, 50), fog: false })); q.position.set(-14.1, 18.5, 7.5).normalize().multiplyScalar(900); q.position.y += 26; scene.add(q); cc.position.y = 26; scene.add(cc); const hid = [hemi]; for (const k in heroes) heroes[k].g.visible = false; guard.g.visible = false; for (const e of kat) e.visible = false; cc.update(renderer, scene); if (window.__cube) window.__cube(rt, renderer); for (const e of kat) e.visible = true; const pm = new THREE.PMREMGenerator(renderer); ENVS[0] = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose(); scene.remove(q, cc); q.geometry.dispose(); sun.castShadow = sunF.castShadow = true; heroes[S.who].g.visible = guard.g.visible = true; }
 // Tangalar
 const NC = 260, coinMesh = (() => { const b = new THREE.CylinderGeometry(.34, .34, .1, 32); b.rotateX(Math.PI / 2); return new THREE.InstancedMesh(b, new THREE.MeshStandardMaterial({ color: '#d9a43a', emissive: '#7a4d0a', emissiveIntensity: .45, metalness: .6, roughness: .3 }), NC); })();
 const coinIn = new THREE.InstancedMesh((() => { const b = new THREE.BoxGeometry(.2, .2, .12); b.rotateZ(Math.PI / 4); return b; })(), new THREE.MeshStandardMaterial({ color: '#f0cf7a', emissive: '#7a4d0a', emissiveIntensity: .4, metalness: .5, roughness: .32 }), NC);
@@ -267,7 +282,7 @@ const F0 = {}, F1 = {}; let hd = 0, street = '';
 const D = new THREE.Object3D(), look = new THREE.Vector3(); let camX = 0, camY = 0;
 function draw(dt) {
   life(dt, S0 + dist, mode === 'menu' || mode === 'shop' ? 0 : speed);
-  frameDt = dt; WIND.value = time; { const f = RT.at(S0 + dist, F0), a0 = RT.at(S0 + dist + 5, F1).h, a = a0 + Math.round((f.h - a0) / 6.283185) * 6.283185; hd += ((mode === 'menu' || mode === 'shop' ? f.h : (f.h + a) / 2) - hd) * 1; const c = Math.cos(hd), n = Math.sin(hd); city.rotation.y = hd; city.position.set(-(f.x * c + f.z * n), 0, f.x * n - f.z * c); const u = .62 + hd; sun.position.set(sun.target.position.x + Math.sin(u) * -15, 21, sun.target.position.z + Math.cos(u) * 13); sky.rotation.y = hd; }
+  frameDt = dt; WIND.value = time; { const f = RT.at(S0 + dist, F0), a0 = RT.at(S0 + dist + 5, F1).h, a = a0 + Math.round((f.h - a0) / 6.283185) * 6.283185; hd += ((mode === 'menu' || mode === 'shop' ? f.h : (f.h + a) / 2) - hd) * 1; const c = Math.cos(hd), n = Math.sin(hd); city.rotation.y = hd; city.position.set(-(f.x * c + f.z * n), 0, f.x * n - f.z * c); const u = 1.08 + hd; sun.position.set(sun.target.position.x + Math.sin(u) * -16, 18.5, sun.target.position.z + Math.cos(u) * 16); sky.rotation.y = hd; }
   for (const o of obs) if (o.v) place(o.m, S0 + o.s, o.x);
   for (const i of items) { place(i.m, S0 + i.s, i.x, i.y + Math.sin(time * 4) * .1); i.m.rotation.y = time * 2.6; }
   let n = 0; for (const c of coins) { if (n >= NC || c.s > dist + 120) continue; place(D, S0 + c.s, c.x, c.y); D.rotation.y = time * 3.4 + c.s * .25; D.updateMatrix(); coinMesh.setMatrixAt(n, D.matrix); coinIn.setMatrixAt(n++, D.matrix); }
@@ -289,7 +304,7 @@ function draw(dt) {
   let q = 0; for (const p of sparks) { D.position.set(p.x, p.y, dist - p.s); D.rotation.y = 0; D.scale.setScalar(Math.min(1, p.t * 3.2)); D.updateMatrix(); spark.setMatrixAt(q, D.matrix); spark.setColorAt(q++, p.c); } D.scale.setScalar(1); spark.count = q; spark.instanceMatrix.needsUpdate = true; spark.instanceColor.needsUpdate = true;
   rug.visible = !!power.gilam && run; if (rug.visible) { rug.position.set(px, py - .03, 0); rug.rotation.z = (LX(lane) - px) * -.14; const a = rug.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = Math.sin(rugBase[i * 3 + 2] * 3 + time * 9) * .07 + Math.abs(rugBase[i * 3]) * .08; a.needsUpdate = true; rug.geometry.computeVertexNormals(); }
   shield.visible = !!power.choy && run; shield.position.set(px, py + .9, 0);
-  renderer.render(scene, cam);
+  ENVR[0] = Math.cos(hd); ENVR[1] = Math.sin(hd); const on = kengSoya(S0 + dist); renderer.render(scene, cam); if (on) for (const e of on) e.castShadow = false;
 }
 
 // ---------- Ekranlar ----------
@@ -339,7 +354,7 @@ $('card').onclick = e => {
   if (b.dataset.o) { const o = OUTFITS.find(q => q.id === b.dataset.o); if (!S.own.includes(o.id)) { S.coins -= o.price; S.own.push(o.id); sfx('win'); } S.fit = o.id; save(); dress(); shopUI(1); }
   if (a === 'menu') { if (dist > 1) { S.best = Math.max(S.best, score()); save(); toMenu(); } else { mode = 'menu'; ui(); } } if (a === 'again') start(); if (a === 'resume') { mode = 'run'; safe = Math.max(safe, .8); ui(); }
   if (a === 'mute') { S.mute = !S.mute; save(); if (!S.mute) audio(); mode = 'run'; pause(); }
-  if (a === 'soft') { S.soft = !S.soft; save(); ratio = top(); sun.castShadow = true; lag = 0; renderer.setPixelRatio(ratio); size(); mode = 'run'; pause(); }
+  if (a === 'soft') { S.soft = !S.soft; save(); ratio = top(); sunF.castShadow = !S.soft; fs = -1e9; lag = 0; renderer.setPixelRatio(ratio); size(); mode = 'run'; pause(); }
   if (b.dataset.t) { tab = b.dataset.t; shopUI(); }
   if (b.dataset.u) { const k = b.dataset.u, c = LV[lvl(k)]; if (c && S.coins >= c) { S.coins -= c; S.up[k] = lvl(k) + 1; save(); sfx('win'); shopUI(1); } }
   if (a === 'revive' && S.coins >= 150) { S.coins -= 150; save(); revived = true; mode = 'run'; clearAhead(26); safe = 2; danger = 0; gz = 6; vy = 0; slide = 0; px = LX(lane); ui(); }
@@ -358,9 +373,9 @@ function loop(t) {
   if (mode !== 'pause') { const n = Math.ceil(dt / .017); for (let i = 0; i < n; i++) step(dt / n); }
   draw(dt); music(); if (mode === 'run' && ++hudN % 4 === 0) hud();
   // Sekin telefonda sifatni pasaytiradi
-  if (mode === 'run' && raw < .2) { slow += raw; if (++frames === 90) { const low = Math.min(DPR, 2); if (slow / 90 > .024 && ratio > low) { ratio = Math.max(low, ratio - .5); renderer.setPixelRatio(ratio); size(); } else if (slow / 90 > .03 && sun.castShadow && ++lag > 1) sun.castShadow = false; else if (slow / 90 > .036 && !sun.castShadow && ratio > 1.5) { ratio = 1.5; renderer.setPixelRatio(ratio); size(); } slow = frames = 0; } }
+  if (mode === 'run' && raw < .2) { slow += raw; if (++frames === 90) { const a = slow / 90; if (a > .0235 && ++lag > 1) { lag = 0; if (sun.shadow.mapSize.x > 2048) { for (const l of [sun, sunF]) { l.shadow.mapSize.set(2048, 2048); l.shadow.map?.dispose(); l.shadow.map = null; } fs = -1e9; } else if (ratio > Math.min(DPR, 2.4)) set(Math.min(DPR, 2.4)); else if (a > .03 && ratio > Math.min(DPR, 2)) set(Math.min(DPR, 2)); else if (a > .04) sunF.castShadow = false; } else if (a <= .0235) lag = 0; slow = frames = 0; } }
 }
-let hudN = 0;
+let hudN = 0; const set = r => { ratio = r; renderer.setPixelRatio(r); size(); };
 light(ZONES[0], 1); toMenu(); $('load').remove(); lifeStart(); renderer.compile(scene, cam); requestAnimationFrame(loop);
-window.__game = { stream, part, parts, fly, dress, scene, cam, renderer, heroes, guard, step, draw, act, start, hud, S, info: renderer.info, get st() { return { mode, dist, lane, px, py, speed, obs, busy, danger, slide, grounded, coins, items, got }; }, go(s) { S0 = s - dist; for (const o of [...obs, ...items]) city.remove(o.m); obs = []; items = []; coins = []; busy = [0, 0, 0]; nextRow = dist + 30; stream(s, 1); zoneNow = zoneOf(s); light(inMall(s) ? { id: 'mall', env: MALLENV } : zoneNow, 1); }, RT, city, safe(v) { safe = v; }, set(m) { mode = m; ui(); } };
+window.__game = { forest: (x, z) => forest.fill(treesAll(), x, z), shadow(P) { const o = sunF.target.position.clone(), r = kengSoya; fs = -1e9; const on = kengSoya(1); for (const e of on) e.castShadow = true; requestAnimationFrame(() => 0); return on.length; }, stream, part, parts, fly, dress, scene, cam, renderer, heroes, guard, step, draw, act, start, hud, S, info: renderer.info, get st() { return { mode, dist, lane, px, py, speed, obs, busy, danger, slide, grounded, coins, items, got }; }, go(s) { S0 = s - dist; for (const o of [...obs, ...items]) city.remove(o.m); obs = []; items = []; coins = []; busy = [0, 0, 0]; nextRow = dist + 30; stream(s, 1); fs = -1e9; zoneNow = zoneOf(s); light(inMall(s) ? { id: 'mall', env: MALLENV } : zoneNow, 1); }, RT, city, safe(v) { safe = v; }, set(m) { mode = m; ui(); } };
 })();

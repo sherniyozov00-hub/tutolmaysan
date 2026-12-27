@@ -8,6 +8,16 @@ THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('gl_
   #endif
   gl_Position = projectionMatrix * mvPosition;`);
 
+// Oynadagi aks shahar bilan birga aylanadi (r160 da tayyor yo'q)
+const ENVR = new Float32Array([1, 0]); THREE.ShaderLib.standard.uniforms.uEnvR = THREE.ShaderLib.physical.uniforms.uEnvR = { value: ENVR };
+{ const k = 'envmap_physical_pars_fragment', c = THREE.ShaderChunk; c[k] = '#if defined( USE_ENVMAP ) && defined( STANDARD )\nuniform vec2 uEnvR; vec3 envB(vec3 v){return vec3(uEnvR.x*v.x-uEnvR.y*v.z,v.y,uEnvR.y*v.x+uEnvR.x*v.z);}\n#endif\n' + c[k].replace('textureCubeUV( envMap, worldNormal, 1.0 )', 'textureCubeUV( envMap, envB( worldNormal ), 1.0 )').replace('textureCubeUV( envMap, reflectVec, roughness )', 'textureCubeUV( envMap, envB( reflectVec ), roughness )'); }
+// Ikki bosqichli quyosh soyasi: 0 - yaqin va aniq (har kadr), 1 - keng, binolar va daraxtlar uchun (faqat joy o'zgarganda)
+{ const k = 'lights_fragment_begin', c = THREE.ShaderChunk, a = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]', i = c[k].indexOf(a), e = c[k].indexOf('RE_Direct( directLight', i); if (i < 0) throw Error('soya');
+  c[k] = c[k].slice(0, i) + `#if NUM_DIR_LIGHT_SHADOWS > 1 && UNROLLED_LOOP_INDEX == 0
+		if ( receiveShadow ) { DirectionalLightShadow q = directionalLightShadows[ 1 ]; float kf = getShadow( directionalShadowMap[ 1 ], q.shadowMapSize, q.shadowBias, q.shadowRadius, vDirectionalShadowCoord[ 1 ] ); directLight.color *= mix( kf, 1.0, smoothstep( 120.0, 165.0, vViewPosition.z ) ); }
+		#endif
+		` + c[k].slice(i, e) + '#if NUM_DIR_LIGHT_SHADOWS < 2 || UNROLLED_LOOP_INDEX != 1\n\t\t' + c[k].slice(e).replace('reflectedLight );', 'reflectedLight );\n\t\t#endif'); }
+
 // ---------- Fayllar ----------
 const waits = [];
 let loaded = 0;
@@ -40,6 +50,12 @@ const atlas = (() => {
   } };
 })();
 
+// Taxtachasiz harflar: niqob 1024x256, rang uchdan olinadi
+const HARF = (() => { const c = document.createElement('canvas'); c.width = 2048; c.height = 2048; const x = c.getContext('2d'), map = {}, list = [], t = new THREE.CanvasTexture(c); t.anisotropy = 16; x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 2048);
+  const paint = ([s, font, sp], i) => { const X = (i % 2) * 1024, Y = (i >> 1) * 256; x.fillStyle = '#000'; x.fillRect(X, Y, 1024, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; const L = s.split('|'); let z = L.length > 1 ? 104 : 190; if ('letterSpacing' in x) x.letterSpacing = sp + 'px'; do { x.font = font.replace('$', z); z -= 3; } while (Math.max(...L.map(q => x.measureText(q).width)) > 1000); L.forEach((q, k) => x.fillText(q, X + 512, Y + 134 + (k - (L.length - 1) / 2) * z * 1.05)); };
+  if (document.fonts) document.fonts.load('700 80px Rubik').then(() => { list.forEach(paint); t.needsUpdate = true; }).catch(() => {});
+  return { tex: t, uv(s, font, sp) { const k = s + font + sp; if (!map[k]) { const i = list.length; list.push([s, font, sp]); paint(list[i], i); t.needsUpdate = true; const X = (i % 2) * 1024, Y = (i >> 1) * 256; const L = s.split('|'), q = Math.min(1016, Math.max(...L.map(v => x.measureText(v).width)) * 1.06 + 8); map[k] = [(X + 512 - q / 2) / 2048, 1 - (Y + 254) / 2048, (X + 512 + q / 2) / 2048, 1 - (Y + 2) / 2048, q / 252]; } return map[k]; } }; })();
+
 // ---------- Materiallar ----------
 const VC = { vertexColors: true }, std = o => new THREE.MeshStandardMaterial({ ...VC, ...o }), lam = o => new THREE.MeshLambertMaterial({ ...VC, ...o });
 const nl = (n, k = 1) => ({ map: T(n), normalMap: T(n + '_n', false), normalScale: new THREE.Vector2(k, k) });
@@ -63,22 +79,29 @@ function melonTex() {
   for (let i = 0; i < 12; i++) { x.strokeStyle = '#24391f'; for (let k = 0; k < 5; k++) { x.lineWidth = 3 + Math.random() * 7; x.beginPath(); let a = i * 42.7 + 14; for (let y = 0; y <= 256; y += 12) x.lineTo(a + Math.sin(y * .09 + k * 2 + i) * 5 + (Math.random() - .5) * 9, y); x.stroke(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+// Gulzor: barg va besh gulbargli gullar (uch rangli ustun)
+function gulTex() { const c = document.createElement('canvas'); c.width = 768; c.height = 256; const x = c.getContext('2d'); let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let v = 0; v < 3; v++) { x.save(); x.beginPath(); x.rect(v * 256, 0, 256, 256); x.clip(); for (let i = 0; i < 120; i++) { const a = v * 256 + 10 + r() * 236, h = 60 + r() * 150, g = 62 + r() * 62, q = (r() - .5) * 1.4; x.fillStyle = `rgb(${g * .62 | 0},${g * 1.02 | 0},${g * .40 | 0})`; x.save(); x.translate(a, 256 - h * .9 * r()); x.rotate(q); x.beginPath(); x.ellipse(0, 0, 8 + r() * 6, 24 + r() * 14, 0, 0, 7); x.fill(); x.restore(); }
+    for (let i = 0; i < 17; i++) { const a = v * 256 + 22 + r() * 212, b = 24 + r() * 130, R = 15 + r() * 8, k = [[[196, 38, 58], [222, 72, 84]], [[238, 178, 52], [248, 214, 120]], [[236, 226, 232], [206, 120, 178]]][v][r() < .6 ? 0 : 1], e = r() * 6; for (let j = 0; j < 5; j++) { const t = e + j * 1.2566; x.fillStyle = `rgb(${k.map(z => Math.min(255, z * (.82 + j * .06)) | 0)})`; x.beginPath(); x.ellipse(a + Math.cos(t) * R * .55, b + Math.sin(t) * R * .5, R * .56, R * .40, t, 0, 7); x.fill(); } x.fillStyle = '#e8c34a'; x.beginPath(); x.arc(a, b, R * .24, 0, 7); x.fill(); } x.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const vit = T('vitrina');
 // Do'kon oynasi: har 4 m bo'lak chuqur xona. Rasm oldindan (0, 1.6, 7) nuqtadan olingan, nur xona devorlariga urilgan joyidan qayta proyeksiyalanadi.
-function vitMat() { const m = lam({ map: vit, emissiveMap: vit, emissive: '#ffffff', emissiveIntensity: .5 }); m.onBeforeCompile = s => { s.fragmentShader = `vec2 gRoom; float gFr;
+function vitMat() { const m = lam({ map: vit, emissiveMap: vit, emissive: '#ffffff', emissiveIntensity: .5 }); m.onBeforeCompile = s => { s.fragmentShader = `vec2 gRoom; float gFr, gFz;
 void room(vec2 uv, vec3 vp){ vec3 dx=dFdx(vp),dy=dFdy(vp); vec2 ux=dFdx(uv)*vec2(16.,4.),uy=dFdy(uv)*vec2(16.,4.); float det=ux.x*uy.y-ux.y*uy.x; vec2 q=vec2(uv.x*4.,uv.y); vec2 c=floor(q); vec2 p=(q-c)*4.; gFr=0.; float fw=max(length(vec2(dFdx(q.x),dFdy(q.x))),length(vec2(dFdx(q.y),dFdy(q.y))))*4.; vec2 e=vec2(min(min(p.x,4.-p.x),abs(p.x-2.)+.018),min(p.y-.09,4.-p.y)); gFr=1.-smoothstep(.045-fw*.5,.045+fw*.5,min(e.x,e.y));
- if(abs(det)<1e-12){gRoom=uv;return;} vec3 T=normalize((dx*uy.y-dy*ux.y)/det),B=normalize((dy*ux.x-dx*uy.x)/det); vec3 v=normalize(-vp); vec3 r=vec3(dot(v,T),dot(v,B),0.); r.z=sqrt(max(.0025,1.-dot(r.xy,r.xy))); float tz=min(.95/r.z,4.2); vec2 h=r.xy*tz; gRoom=vec2(uv.x+h.x/16.,c.y+clamp(p.y+h.y,.03,3.97)/4.); }
-` + s.fragmentShader.replace('#include <map_fragment>', `room(vMapUv,-vViewPosition); vec2 gdx=dFdx(vMapUv),gdy=dFdy(vMapUv); vec4 sampledDiffuseColor=textureGrad(map,gRoom,gdx,gdy); diffuseColor*=mix(sampledDiffuseColor,vec4(.035,.033,.031,1.),gFr);`).replace('#include <emissivemap_fragment>', `vec4 emissiveColor=textureGrad(emissiveMap,gRoom,gdx,gdy); totalEmissiveRadiance*=emissiveColor.rgb*(1.-gFr);`); }; m.customProgramCacheKey = () => 'xona'; return m; }
+ gFz=0.; if(abs(det)<1e-12){gRoom=uv;return;} vec3 T=normalize((dx*uy.y-dy*ux.y)/det),B=normalize((dy*ux.x-dx*uy.x)/det); vec3 v=normalize(-vp); vec3 r=vec3(dot(v,T),dot(v,B),0.); r.z=sqrt(max(.0025,1.-dot(r.xy,r.xy))); gFz=.05+.75*pow(1.-r.z,3.2); float tz=min(.95/r.z,4.2); vec2 h=r.xy*tz; gRoom=vec2(uv.x+h.x/16.,c.y+clamp(p.y+h.y,.03,3.97)/4.); }
+` + s.fragmentShader.replace('#include <map_fragment>', `room(vMapUv,-vViewPosition); vec2 gdx=dFdx(vMapUv),gdy=dFdy(vMapUv); vec4 sampledDiffuseColor=textureGrad(map,gRoom,gdx,gdy); sampledDiffuseColor.rgb=pow(sampledDiffuseColor.rgb,vec3(1.35))*.86; sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,vec3(.30,.33,.36),gFz); diffuseColor*=mix(sampledDiffuseColor,vec4(.035,.033,.031,1.),gFr);`).replace('#include <emissivemap_fragment>', `vec4 emissiveColor=textureGrad(emissiveMap,gRoom,gdx,gdy); totalEmissiveRadiance*=pow(emissiveColor.rgb,vec3(1.35))*(1.-gFr)*(1.-gFz);`); }; m.customProgramCacheKey = () => 'xona'; return m; }
 const MAT = {
   lit: lam({}), glow: new THREE.MeshBasicMaterial(VC), sign: new THREE.MeshLambertMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: .32 }),
   shine: std({ roughness: .3, metalness: .25 }), oyna: std({ roughness: .06, metalness: .55 }), metal: std({ roughness: .42, metalness: .75 }), suv: std({ roughness: .05, metalness: .3 }),
+  harf: new THREE.MeshBasicMaterial({ ...VC, alphaMap: HARF.tex, transparent: true, alphaTest: .05 }), gul: lam({ map: gulTex(), alphaTest: .4, side: THREE.DoubleSide }),
+  shift: lam({ ...nl('suvoq', .4), emissive: '#fff4e2', emissiveIntensity: .30 }),
   asph: lam(nl('asph', .8)), brus: lam(nl('brus')), brusq: lam(nl('brusq')), gran: lam(nl('gran', .7)), gisht: lam(nl('gisht')), suvoq: lam(nl('suvoq', .6)), yog: lam(nl('yog')), mays: lam({ map: T('mays') }),
   panel: facade('panel'), uy: facade('uy'), tosh: facade('tosh'),
   vitrina: vitMat(),
   lampa: lam({ emissive: '#ffd9a0', emissiveIntensity: .15 }), ot: lam({ map: bladeTex(), alphaTest: .4, side: THREE.DoubleSide }), gilam: lam({ map: rugTex(), side: THREE.DoubleSide }), tarvuz: std({ map: melonTex(), roughness: .45 }),
 };
 NIGHT.push([MAT.lampa, 2.2], [MAT.vitrina, .55], [MAT.sign, .55]);
-const TILE = { asph: [3.75, 3.75], brus: [2, 2], brusq: [2, 2], gran: [2.5, 2.5], gisht: [2, 2], suvoq: [6, 6], yog: [2, 2], mays: [3, 3], zal: [5, 5], panel: [12, 12], uy: [12, 12], tosh: [12, 12], shisha: [12, 12], vitrina: [16, 4], ot: 1, gilam: 1, tarvuz: 1 };
+const TILE = { asph: [3.75, 3.75], brus: [2, 2], brusq: [2, 2], gran: [2.5, 2.5], gisht: [2, 2], suvoq: [6, 6], shift: [6, 6], yog: [2, 2], mays: [3, 3], zal: [5, 5], panel: [12, 12], uy: [12, 12], tosh: [12, 12], shisha: [12, 12], vitrina: [16, 4], ot: 1, gul: 1, harf: 1, gilam: 1, tarvuz: 1 };
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color(), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 class Builder {
@@ -115,6 +138,10 @@ class Builder {
     const sgn = g.attributes.normal.getX(n * (R.length >> 1) + 2); if (sgn < 0) { g.setIndex(ix.map((v, i) => i % 3 === 1 ? ix[i + 1] : i % 3 === 2 ? ix[i - 1] : v)); g.computeVertexNormals(); }
     this.add(g, 0, 0, 0, c, o); for (const [r, back] of [[R[0], 1], [R[R.length - 1], 0]]) { const flip = (r[0].z > cuts[cuts.length >> 1][0]); this.poly((flip ? r : r.slice().reverse()).map(v => [v.x, v.y, v.z]), c, o); } return this;
   }
+  // Rahsiz harf: w - yozuvning haqiqiy eni; orqasida to'q nusxasi qalinlik beradi
+  harf(text, w, x, y, z, ry, col, font = '700 $px Rubik, Arial, sans-serif', sp = 0, qal = .22) {
+    const [u0, v0, u1, v1, as] = HARF.uv(text, font, sp), mk = (d, k) => { const g = new THREE.PlaneGeometry(w, w / as); const t = g.attributes.uv; for (let i = 0; i < 4; i++) t.setXY(i, u0 + t.getX(i) * (u1 - u0), v0 + t.getY(i) * (v1 - v0)); this.add(g, x + Math.sin(ry) * d, y, z + Math.cos(ry) * d, k, { m: 'harf', ry, own: [1, 1] }); };
+    if (qal) for (let i = 0; i < 3; i++) mk(-qal * (3 - i) / 3, '#6b6f72'); mk(0, col); return this; }
   sign(text, w, h, x, y, z, ry, bg, fg) {
     const [u0, v0, u1, v1] = atlas.uv(text, bg, fg), g = new THREE.PlaneGeometry(w, h).toNonIndexed(); g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); if (this.M) { const [a, q, c, k, l] = this.M; g.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.atan2(l, k)).setPosition(a, q, c)); }
     const p = g.attributes.position.array, n = g.attributes.normal.array, t = g.attributes.uv.array;
@@ -128,7 +155,7 @@ class Builder {
     for (const k in this.b) mk(...this.b[k], MAT[k]); if (this.s[0].length) mk(this.s[0], this.s[1], null, this.s[2], MAT.sign); this.b = this.s = null;
     return () => {
       const o = new THREE.Group(); o.spots = spots;
-      for (const [g, m] of parts) { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.castShadow = (shadow && m !== MAT.sign) || m === MAT.metal || m === MAT.yog; e.receiveShadow = m !== MAT.glow; o.add(e); }
+      for (const [g, m] of parts) { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.castShadow = (shadow && m !== MAT.sign && m !== MAT.harf) || m === MAT.metal || m === MAT.yog; e.receiveShadow = m !== MAT.glow; o.add(e); }
       return o;
     };
   }

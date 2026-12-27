@@ -21,22 +21,22 @@ class F:
     def glass(s,x,y,w,h,col,z=-6,curt=.3,tilt=.02,room=.5,vr=.10):
         q=s.S(x,y,w,h);n=s.a[q].shape[:2]
         if 0 in n: return
-        r=s.r;yy=np.linspace(1,0,n[0])[:,None];xx=np.linspace(0,1,n[1])[None];b=C(col);b=b*(1-vr+2*vr*r.rand());v=b[None,None]*(1-.35*yy[...,None]*0)*np.ones((*n,3),np.float32)
-        v*= (.82+.36*yy*r.rand()+.1*xx)[...,None]
+        r=s.r;yy=np.linspace(1,0,n[0])[:,None];xx=np.linspace(0,1,n[1])[None];b=C(col);vr=vr*.45;b=b*(1-vr+2*vr*r.rand());v=b[None,None]*(1-.35*yy[...,None]*0)*np.ones((*n,3),np.float32)
+        v*= (.95+.09*yy*r.rand()+.03*xx)[...,None]
         k=r.rand()
         if k<curt: # parda yoki jalyuzi
             cc=C(['#cfc8b8','#b9b4a8','#a9b2b5','#d8d4ca'][r.randint(4)]);
-            if r.rand()<.5: e=(yy>1-r.rand()*.8).astype(np.float32)*np.ones_like(xx);e=e*(.32+.05*np.sin(np.arange(n[0])*1.1)[:,None])
-            else: ww=.12+.25*r.rand();e=((xx<ww)|(xx>1-ww)).astype(np.float32)*np.ones_like(yy);e=e*(.40+.12*np.sin(np.arange(n[1])*.55)[None])
+            if r.rand()<.5: e=(yy>1-r.rand()*.8).astype(np.float32)*np.ones_like(xx);e=e*(.20+.05*np.sin(np.arange(n[0])*1.1)[:,None])
+            else: ww=.12+.25*r.rand();e=((xx<ww)|(xx>1-ww)).astype(np.float32)*np.ones_like(yy);e=e*(.24+.08*np.sin(np.arange(n[1])*.55)[None])
             v=v*(1-e[...,None])+cc*e[...,None]
         elif k<curt+.15*room: v+=C('#6b5330')*(.5*yy**3)[...,None]*r.rand()
         s.a[q]=v;s.h[q]=z;s.g[q]=1;s.t[q]=(r.randn(2)*tilt).astype(np.float32)
-    def save(s,n,q=88,dirt=.06,ns=1,gm=.76,gr=.06,mr=.62,sz=None):
+    def save(s,n,q=92,dirt=.06,ns=1,gm=.76,gr=.06,mr=.62,sz=None):
         st=cv2.blur(noise(s.W,s.H,48,3,s.seed+5),(1,121));a=s.a*(1+(st-.5)*dirt*(1-s.g*.7))[...,None]+np.random.RandomState(1).randn(s.H,s.W,1).astype(np.float32)*.006
         cv2.imwrite(O+n+'.webp',(np.clip(a,0,1)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,q])
-        wv=(noise(s.W,s.H,7,3,s.seed+7)-.5);v=nrm(cv2.GaussianBlur(s.h,(0,0),.9),.16*ns);wx=nrm(wv,3.2);v[...,0]+=(s.t[...,0]+wx[...,0])*s.g;v[...,1]+=(s.t[...,1]+wx[...,1])*s.g;v/=np.linalg.norm(v,axis=2,keepdims=True);v=v*.5+.5
+        wv=(noise(s.W,s.H,7,3,s.seed+7)-.5);v=nrm(cv2.GaussianBlur(s.h,(0,0),.9),.16*ns);wx=nrm(wv,3.2);v[...,:2]*=(1-s.g*.85)[...,None];v/=np.linalg.norm(v,axis=2,keepdims=True);v=v*.5+.5
         orm=np.dstack([np.ones_like(s.g),s.g*gr+(1-s.g)*np.where(s.m>0,.38,mr),s.g*gm+(1-s.g)*s.m]);z=sz or (s.W//2,s.H//2)
-        cv2.imwrite(O+n+'_n.webp',(cv2.resize(v,z,interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,86]);cv2.imwrite(O+n+'_r.webp',(cv2.resize(orm,z,interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,82])
+        cv2.imwrite(O+n+'_n.webp',(cv2.resize(v,z,interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,92]);cv2.imwrite(O+n+'_r.webp',(cv2.resize(orm,z,interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,82])
 
 # SUMMIT shimoliy yuzi: 10.4 m da bitta bronza qovurg'a bog'lami, orasi moviy-yashil shisha, och gorizontal oynalar
 def shisha(f,wm,nx,fl,col,tr,fr,sp=None,vr=.12,curt=.12,th=.05,h=3.6):
@@ -46,32 +46,32 @@ def shisha(f,wm,nx,fl,col,tr,fr,sp=None,vr=.12,curt=.12,th=.05,h=3.6):
             x,y=i*pw,j*h;f.glass(x+th/2,y+.95,pw-th,h-.95-.06,col,vr=vr,curt=curt);f.glass(x+th/2,y+.06,pw-th,.84,sp or tr,vr=vr*.6,curt=0,room=0)
             if f.r.rand()<.3: f.glass(x+th/2,y+h-.75,pw-th,.68,tr,vr=.08,curt=0,room=0)
         f.rect(0,j*h-.02,wm,.07,fr,1,.5);f.rect(0,j*h+.90,wm,.05,fr,1,.5)
-f=F(10.4,14.4,1248,1728,'#22323c',11);shisha(f,10.4,8,4,'#7fa9b2','#b4d3d3','#33454e')
+f=F(10.4,14.4,1248,1728,'#22323c',11);shisha(f,10.4,8,4,'#4d7f94','#6d9aa5','#2b3b44')
 for d,w,c in((0,.16,'#b39b79'),(.16,.10,'#5f5140'),(.26,.13,'#c4ad8a'),(.39,.12,'#5a4c3c'),(.51,.16,'#b39b79'),(.67,.10,'#665743'),(.77,.13,'#bda683')): f.rect(4.75+d,0,w,14.4,c,8 if c[1] in 'bc' else 2,.45)
 f.shadow(5.65,0,.16,14.4,.55);f.save('summitN',gm=.72)
-f=F(9.6,14.4,1152,1728,'#22323c',21);shisha(f,9.6,8,4,'#86b0b8','#bcd8d6','#3a4d56',vr=.16);f.save('summitG',gm=.72)
+f=F(9.6,14.4,1152,1728,'#22323c',21);shisha(f,9.6,8,4,'#5a93a8','#80b0b8','#33454e',vr=.16);f.save('summitG',gm=.72)
 # JW: to'q ko'k-moviy, mayda to'r
 f=F(9.6,14.4,1152,1728,'#1c2a34',12)
 for j in range(4):
     for i in range(8):
-        x,y=i*1.2,j*3.6;f.glass(x+.03,y+1.0,1.14,2.5,'#5f8494',vr=.10,curt=.10);f.glass(x+.03,y+.06,1.14,.88,'#4b6b7c',vr=.05,curt=0,room=0)
+        x,y=i*1.2,j*3.6;f.glass(x+.03,y+1.0,1.14,2.5,'#477c97',vr=.10,curt=.08);f.glass(x+.03,y+.06,1.14,.88,'#37667f',vr=.05,curt=0,room=0)
     f.rect(0,j*3.6-.03,9.6,.08,'#8a989f',2,.6);f.rect(0,j*3.6+.94,9.6,.05,'#5a6a74',1,.6)
 for i in range(8): f.rect(i*1.2-.02,0,.05,14.4,'#6d7c85',2,.6)
 f.save('jw',gm=.72)
 # Turar joy: ko'k shisha ustunlar orasida to'q kvadrat lodjiyalar
-f=F(9.6,14.4,1152,1728,'#1c2a34',13);shisha(f,9.6,8,4,'#6f95a6','#9dbcc4','#46586a',vr=.12)
+f=F(9.6,14.4,1152,1728,'#1c2a34',13);shisha(f,9.6,8,4,'#4a7d97','#7fa9b8','#3a4b5a',vr=.12)
 for j in range(4):
     for i in (1,2,5,6):
         x,y=i*1.2,j*3.6;f.rect(x+.02,y+1.35,1.16,1.55,'#0f1519',-9);f.rect(x+.02,y+1.35,1.16,.07,'#9aa7ad',2);f.rect(x+.12,y+1.42,.94,.5,'#3d4a54',0)
 for i in (0,3,4,7): f.rect(i*1.2+.5,0,.12,14.4,'#a9b8bf',6,.5)
 f.save('turar',gm=.72)
 # Hilton oynasi: kulrang-ko'k kvadrat to'r
-f=F(12,14.4,1200,1440,'#1d2731',14)
+f=F(12,14.4,1536,1843,'#18222c',14)
 for j in range(4):
     for i in range(8):
-        x,y=i*1.5,j*3.6;f.glass(x+.03,y+1.02,.72,2.5,'#87949a',vr=.10,curt=.22);f.glass(x+.78,y+1.02,.69,2.5,'#87949a',vr=.10,curt=.22);f.glass(x+.03,y+.06,1.44,.9,'#66757e',vr=.05,curt=0,room=0)
-        f.rect(x-.02,y,.06,3.6,'#2b3742',2,.4)
-    f.rect(0,j*3.6-.05,12,.13,'#27323c',3,.4);f.rect(0,j*3.6+.95,12,.06,'#3a4752',1,.4)
+        x,y=i*1.5,j*3.6;f.glass(x+.05,y+1.25,1.40,2.1,'#5b7180',vr=.16,curt=.10);f.glass(x+.03,y+.06,1.44,1.1,'#40525e',vr=.06,curt=0,room=0)
+        f.rect(x-.03,y,.07,3.6,'#1b2631',2,.4)
+    f.rect(0,j*3.6-.04,12,.10,'#1b2631',3,.4);f.rect(0,j*3.6+1.17,12,.08,'#223040',1,.4);f.rect(0,j*3.6+3.35,12,.06,'#223040',1,.4)
 f.save('hiltonG',gm=.72)
 # Hilton podiumi va Kongress-xoll: jonli "to'r" - tartibsiz yumaloq katakli alyumin panjara
 from scipy.spatial import cKDTree
@@ -89,7 +89,7 @@ torr(6.4,9,1536,31,'#b9b7ae','#cbc8bc','tor')
 # SQB: zich ingichka tik chiziq, qavatlar och yo'l
 f=F(9,14.4,1152,1843,'#1d2a35',15)
 for j in range(4):
-    for i in range(12): x,y=i*.75,j*3.6;f.glass(x+.03,y+.95,.69,2.6,'#76909f',vr=.09,curt=.14);f.glass(x+.03,y+.06,.69,.84,'#a3b9c2',vr=.05,curt=0,room=0)
+    for i in range(12): x,y=i*.75,j*3.6;f.glass(x+.03,y+.95,.69,2.6,'#4a606d',vr=.09,curt=.10);f.glass(x+.03,y+.06,.69,.84,'#647c87',vr=.05,curt=0,room=0)
     f.rect(0,j*3.6-.02,9,.06,'#3b4a56',1,.5)
 for i in range(12): f.rect(i*.75-.02,0,.075,14.4,'#b9c4cb',6,.6);f.shadow(i*.75+.055,0,.06,14.4,.55)
 f.save('sqb',gm=.72)
@@ -103,12 +103,17 @@ f.save('lamel',gm=.72)
 # BoMI pasti: qora ko'zgu shisha
 f=F(9.6,14.4,1024,1536,'#0b1015',17)
 for j in range(4):
-    for i in range(8): x,y=i*1.2,j*3.6;f.glass(x+.02,y+.03,1.16,3.54,'#66717d',curt=.03,vr=.12,tilt=.03)
-f.save('qora',gm=.5,gr=.13)
+    for i in range(8): x,y=i*1.2,j*3.6;f.glass(x+.02,y+.03,1.16,3.54,'#39424c',curt=.03,vr=.12,tilt=.03)
+f.save('qora',gm=.62,gr=.06)
+# Mall yuqori qavati: osmonni aks ettiruvchi kulrang-siyohrang ko'zgu shisha, ingichka to'r
+f=F(12,6.4,1536,820,'#2b2f38',44)
+for j in range(2):
+    for i in range(8): f.glass(i*1.5+.018,j*3.2+.018,1.464,3.164,'#80838c',curt=0,vr=.05,room=0)
+f.save('kuzgu',gm=.74,gr=.05)
 # AloqaBank o'rtasi: och yashil-moviy, har qavatda oq-shaffof belbog'
 f=F(9,14.4,1080,1728,'#2a3a40',18)
 for j in range(4):
-    for i in range(6): x,y=i*1.5,j*3.6;f.glass(x+.02,y+1.3,1.46,2.25,'#8fb0b6',vr=.09,curt=.2);f.glass(x+.02,y+.05,1.46,1.2,'#c3d6d6',vr=.05,curt=0,room=0)
+    for i in range(6): x,y=i*1.5,j*3.6;f.glass(x+.02,y+1.3,1.46,2.25,'#5b757b',vr=.09,curt=.12);f.glass(x+.02,y+.05,1.46,1.2,'#8ea8aa',vr=.05,curt=0,room=0)
     f.rect(0,j*3.6-.02,9,.06,'#5a6c72',1,.4);f.rect(0,j*3.6+1.25,9,.05,'#5a6c72',1,.4)
 f.save('aloqaC',gm=.66)
 # Nest One: kulrang ramka, oynalar, balkon bo'laklari
@@ -117,22 +122,22 @@ for j in range(4):
     for i in range(4):
         x,y=i*2.4,j*3.6;bal=i==2
         f.rect(x+.16,y+.12,2.1,3.3,'#3a424c',-3)
-        for a in range(2): f.glass(x+.22+a*1.02,y+1.0,.96,2.36,'#8796a4',vr=.12,curt=.25);f.glass(x+.22+a*1.02,y+.18,.96,.76,'#a5adb8',vr=.05,curt=0,room=0)
+        for a in range(2): f.glass(x+.22+a*1.02,y+1.0,.96,2.36,'#5c656e',vr=.16,curt=.22);f.glass(x+.22+a*1.02,y+.18,.96,.76,'#8b9099',vr=.05,curt=0,room=0)
         if bal: f.rect(x+.16,y+1.05,2.1,2.35,'#20262c',-12);f.rect(x+.16,y+.3,2.1,.95,'#9ba1aa',4);f.shadow(x+.16,y+3.0,2.1,.4,.5)
         f.shadow(x+.16,y+3.32,2.1,.1,.6)
     f.rect(0,j*3.6-.05,9.6,.15,'#cfd0d5',3)
 for i in range(4): f.rect(i*2.4-.03,0,.2,14.4,'#d2d3d8',5);f.shadow(i*2.4+.17,0,.07,14.4,.6)
-f.save('nestK',gm=.6)
+f.save('nestK',gm=.42)
 # Nest One jigarrang qismi: tik pilyastr, ikki qavatli tor oynalar
 f=F(9.6,14.4,1152,1728,'#93857b',20)
 for j in range(2):
     for i in range(6):
         x,y=i*1.6,j*7.2;f.rect(x+.42,y+.35,.86,6.5,'#2a2a2c',-8)
-        for a in range(2): f.glass(x+.46,y+.55+a*3.25,.78,2.7,'#6d7b88',vr=.15,curt=.3)
+        for a in range(2): f.glass(x+.46,y+.55+a*3.25,.78,2.7,'#4a525b',vr=.16,curt=.22)
         f.rect(x+.42,y+3.3,.86,.5,'#7d6f66',-2);f.shadow(x+.42,y+6.65,.86,.2,.5)
     f.rect(0,j*7.2-.1,9.6,.3,'#a89a90',4);f.shadow(0,j*7.2-.2,9.6,.1,.6)
 for i in range(6): f.rect(i*1.6-.12,0,.3,14.4,'#a3958b',9);f.shadow(i*1.6+.18,0,.08,14.4,.6)
-f.save('nestJ',gm=.55)
+f.save('nestJ',gm=.42)
 # Boulevard: klassik fasad - pilyastr, sandrik, ravoqli oynalar, gipschi naqsh
 W,H=1920,2112;f=F(12,13.2,W,H,'#e2d9c7',22);K=W/12;yy,xx=np.mgrid[0:H,0:W].astype(np.float32);X=xx/K;Y=(H-yy)/K
 def arch(cx,y0,w,h,col,z,glass=False): # yarim doira tepali shakl
@@ -206,10 +211,10 @@ for i in range(8):
     q=f.S(x+.03,2.5,1.44,.4);f.a[q]=f.a[q]*.5+C('#ffe2a8')*.38;q=f.S(x+.03,5.5,1.44,.45);f.a[q]=f.a[q]*.45+C('#ffe2a8')*.42
 f.save('foye',gm=.25)
 # Mall: 1.6 m li oq uchburchak panellar; bo'rtma piramidalar o'yinda haqiqiy hajm bilan qo'yiladi
-s_=1.6;hh=s_*math.sqrt(3)/2;WM,HM=s_*6,hh*6;W=1440;H=int(round(W*HM/WM));f=F(WM,HM,W,H,'#e4e7e7',23);yy,xx=np.mgrid[0:H,0:W].astype(np.float32);X=xx/W*WM;Y=(H-yy)/H*HM
+s_=1.6;hh=s_*math.sqrt(3)/2;WM,HM=s_*6,hh*6;W=1440;H=int(round(W*HM/WM));f=F(WM,HM,W,H,'#eef0f0',23);yy,xx=np.mgrid[0:H,0:W].astype(np.float32);X=xx/W*WM;Y=(H-yy)/H*HM
 v=Y/hh;row=np.floor(v);fv=v-row;u=X/s_-(row%2)*.5-fv*.5;cu=np.floor(u);fu=u-cu;up=(fu+fv<1);l0=np.where(up,fv,1-fv);l1=np.where(up,fu,1-fu);l2=1-l0-l1;m=np.minimum(np.minimum(l0,l1),l2)*hh
-key=f.r.rand(6,6,2);kk=key[row.astype(int)%6,cu.astype(int)%6,up.astype(int)];f.a*=(1+(f.r.rand(6,6,2)[row.astype(int)%6,cu.astype(int)%6,up.astype(int)]-.5)*.045)[...,None];f.a*=(.52+.48*np.clip((m-.006)/.012,0,1))[...,None];f.h=np.minimum(m,.025)*180
-f.save('uchbur',ns=1.6,mr=.40,sz=(W,H))
+key=f.r.rand(6,6,2);kk=key[row.astype(int)%6,cu.astype(int)%6,up.astype(int)];f.a*=(1+(f.r.rand(6,6,2)[row.astype(int)%6,cu.astype(int)%6,up.astype(int)]-.5)*.022)[...,None];f.a*=(.60+.40*np.clip((m-.006)/.012,0,1))[...,None];f.h=np.minimum(m,.025)*180
+f.save('uchbur',dirt=.02,ns=1.6,mr=.40,sz=(W,H))
 # Oq yirik plita (soyabon, ustun)
 f=F(4.8,4.8,1024,1024,'#e4e3df',21)
 for j in range(4):
