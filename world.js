@@ -199,7 +199,7 @@ function shell(b, S, color) {
   const P = { m: 'shine' }, G = { m: 'oyna' }, GL = '#1b2226', K = '#15171a', n = S.n || 6;
   const plan = [], M = 600; for (let i = 0; i <= M; i++) { const a = i / M * Math.PI, c = Math.cos(a), s = Math.sin(a); plan.push([S.W * Math.pow(Math.abs(s), 2 / n), -S.L * Math.sign(c) * Math.pow(Math.abs(c), 2 / n)]); } plan[M][0] = 0;
   const len = [0]; for (let i = 1; i <= M; i++) len.push(len[i - 1] + Math.hypot(plan[i][0] - plan[i - 1][0], plan[i][1] - plan[i - 1][1]));
-  const T = len[M], find = f => { for (let i = 0; i <= M; i++) if (f(plan[i])) return len[i]; return T; }, zAt = z => find(p => p[1] >= z), fx = x => find(p => p[0] >= x), rx = x => find(p => p[1] > 0 && p[0] <= x);
+  const T = len[M], find = (f, k, g) => { for (let i = 0; i <= M; i++) if (f(plan[i])) { if (!i) return 0; const a = plan[i - 1][k], c = plan[i][k]; return mixf(len[i - 1], len[i], Math.abs(c - a) < 1e-6 ? 1 : Math.max(0, Math.min(1, (g - a) / (c - a)))); } return T; }, zAt = z => find(p => p[1] >= z, 1, z), fx = x => find(p => p[0] >= x, 0, x), rx = x => find(p => p[1] > 0 && p[0] <= x, 0, x);
   const base = s => { let i = 1; while (i < M && len[i] < s) i++; const t = Math.max(0, Math.min(1, (s - len[i - 1]) / (len[i] - len[i - 1] || 1))), p = plan[i - 1], q = plan[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [mixf(p[0], q[0], t), mixf(p[1], q[1], t), (q[1] - p[1]) / l, -(q[0] - p[0]) / l]; };
   const inset = (y, nx, nz) => nx * nx * lut(S.side, y) + nz * nz * lut(nz < 0 ? S.front : S.rear, y), r = S.r || .06;
   const at = (s, y, off = 0, more = 0) => { const [x, z, nx, nz] = base(s), d = off - inset(y, nx, nz) - more; return [Math.max(0, x + nx * d), y, z + nz * d]; };
@@ -212,21 +212,20 @@ function shell(b, S, color) {
   // sirtga yopishgan bo'laklar: s oralig'i va balandlik funksiyalari
   const patch = (s0, s1, y0, y1, c, o, off = .006, k = 6) => sheet(b, (s, v) => { const t = (s - s0) / (s1 - s0), a = typeof y0 === 'function' ? y0(t) : y0, e = typeof y1 === 'function' ? y1(t) : y1; return at(s, mixf(a, e, v), off); }, span(s0, s1, k), [0, .33, .66, 1], c, o);
   // salon
-  const C = S.cab, cab = (a, v, off = 0) => { const t = Math.min(1, v), k = v > 1 ? (v - 1) : 0, w = mixf(C.w0, C.w1, t) + .022 * Math.sin(Math.PI * t) + off, zf = mixf(C.f0, C.f1, t) - off, zr = mixf(C.r0, C.r1, t) + off, m = C.n || 5, zc = (zf + zr) / 2, L = (zr - zf) / 2, c = Math.cos(a), s = Math.sin(a), q = k <= 1 ? 1 - .07 * (1 - Math.cos(k * Math.PI / 2)) : .93 * (2 - k);
+  const C = S.cab, cab = (a, v, off = 0) => { const t = Math.min(1, v), k = v > 1 ? (v - 1) : 0, w = mixf(C.w0, C.w1, t) + .022 * Math.sin(Math.PI * t) + off, zf = mixf(C.f0, C.f1, t) - off, zr = mixf(C.r0, C.r1, t) + off, m = C.n || 5, zc = (zf + zr) / 2, L = (zr - zf) / 2, c = Math.cos(a), s = a > 3.14159 || a < 1e-6 ? 0 : Math.sin(a), q = k <= 1 ? 1 - .07 * (1 - Math.cos(k * Math.PI / 2)) : .93 * (2 - k);
     return [w * Math.pow(Math.abs(s), 2 / m) * q, k <= 1 ? mixf(C.y0, C.y1 - .05, t) + Math.sin(k * Math.PI / 2) * .05 : C.y1 + .025 * (1 - (2 - k) ** 2), zc - L * Math.sign(c) * Math.pow(Math.abs(c), 2 / m) * q]; };
-  const ang = (f, hi) => { let best = 0, e = 9; for (let i = 0; i <= 900; i++) { const a = i / 900 * Math.PI, p = cab(a, 0), d = Math.abs(f(p)); if ((hi ? a > 1.57 : 1) && d < e) { e = d; best = a; } } return best; };
-  const aw = x => ang(p => p[2] > (C.f0 + C.r0) / 2 ? 9 : p[0] - x * C.w0), ar = x => ang(p => p[0] - x * C.w0, 1), az = z => ang(p => p[0] < C.w0 * .7 ? 9 : p[2] - z);
-  const F = aw(.9), Q = ar(.9), as = [0, F * .4, F * .75, F, ...[...S.win.flat(), C.f0 + .16, C.r0 - .16].map(az), Q, Math.PI - (Math.PI - Q) * .75, Math.PI - (Math.PI - Q) * .4, Math.PI].sort((a, c) => a - c).filter((v, i, q) => !i || v - q[i - 1] > .003); as[as.length - 1] = Math.PI;
+  const cm = C.n || 5, cc = (C.f0 + C.r0) / 2, cl = (C.r0 - C.f0) / 2, aw = x => Math.asin(Math.pow(x, cm / 2)), ar = x => Math.PI - aw(x), az = z => { const t = Math.max(-1, Math.min(1, (cc - z) / cl)); return Math.acos(Math.sign(t) * Math.pow(Math.abs(t), cm / 2)); };
+  const F = aw(.9), Q = ar(.9), as = [0, F * .4, F * .75, F, ...[...S.win.flat(), C.f0 + .16, C.r0 - .16].map(az), Q, Math.PI - (Math.PI - Q) * .75, Math.PI - (Math.PI - Q) * .4, Math.PI].sort((a, c) => a - c).filter((v, i, q) => { if (!i) return true; const p = cab(v, 0), o = cab(q[i - 1], 0); return Math.hypot(p[0] - o[0], p[2] - o[2]) > .006; }); as[as.length - 1] = Math.PI;
   sheet(b, (a, v) => cab(a === Math.PI ? Math.PI : a, v), as, [0, .3, .6, 1, 1.35, 1.7, 2, 2.5, 3], color, P);
   const glass = (a0, a1, v0, v1, k = 5) => sheet(b, (a, v) => cab(a, v, .006), span(a0, a1, k), [v0, mixf(v0, v1, .33), mixf(v0, v1, .66), v1], GL, G);
   glass(0, F, .1, .97, 6); glass(Q, Math.PI, .16, .95, 6); for (const [p, q] of S.win) glass(az(p), az(q), .2, .93);
-  const p0 = az(S.win[0][0]), p1 = az(S.win[S.win.length - 1][1]); sheet(b, (a, v) => cab(a, v, .012), span(p0, p1, 8), [.165, .195], '#a7abad', { m: 'metal' });
+  if (!S.big) { const p0 = az(S.win[0][0]), p1 = az(S.win[S.win.length - 1][1]); sheet(b, (a, v) => cab(a, v, .012), span(p0, p1, 8), [.165, .195], '#a7abad', { m: 'metal' }); }
   // g'ildirak bo'shlig'i va g'ildiraklar
   for (const s of [-1, 1]) for (const z of S.wz) { b.cyl(S.ra + .004, S.ra + .004, .3, s * (S.W - .2), S.wr - .15, z, '#0b0c0d', 22, { rz: Math.PI / 2 }); wheel(b, s * (S.W - .115), z, S.wr, S.tw || .19); }
   b.box(S.W * 1.6, .1, S.L * 1.75, 0, S.y0 - .015, 0, '#101113');
   // eshik choklari
   for (const z of S.seams) patch(zAt(z), zAt(z + .011), S.y0 + .1, y => edge(zAt(z)) - .035, '#22262a', undefined, .002, 1);
-  patch(zAt(S.wz[0] + S.ra + .02), zAt(S.wz[1] - S.ra - .02), S.y0, S.y0 + .085, '#1d2023', undefined, .006, 4);
+  if (S.wz.length > 1) patch(zAt(S.wz[0] + S.ra + .02), zAt(S.wz[1] - S.ra - .02), S.y0, S.y0 + .085, '#1d2023', undefined, .006, 4);
   return { at, patch, zAt, fx, rx, T, edge, G, P, K };
 }
 function handles(b, S, h, zs, y, color) { for (const z of zs) { const p = h.at(h.zAt(z), y, .014); for (const s of [-1, 1]) b.rbox(.026, .03, .17, s * p[0], y - .015, z, color, .011, h.P); } }
@@ -262,14 +261,28 @@ function van(color) {
   for (const s of [-1, 1]) b.rbox(.13, .19, .07, s * .85, 1.02, -1.18, K, .03).box(.12, .025, .04, s * .77, 1.08, -1.17, K); return b.done(1);
 }
 function bus(c1, c2, num) {
-  const b = new Builder(), P = { m: 'shine' }, G = { m: 'oyna' };
-  b.loft([[5.5, .9, .36, 2.66, .14], [5.42, .99, .32, 2.8, .16], [5, 1.01, .3, 2.86, .16], [-5, 1.01, .3, 2.86, .16], [-5.42, .99, .32, 2.8, .16], [-5.5, .9, .36, 2.66, .14]], c1, P);
-  for (const s of [-1, 1]) {
-    b.box(.012, 1.1, 10.3, s * 1.006, 1.3, 0, '#1c2226', G).box(.016, .2, 10.4, s * 1.004, .95, 0, c2); for (let i = 0; i < 9; i++) b.box(.02, 1.1, .05, s * 1.008, 1.3, -4.6 + i * 1.15, '#101214');
-    for (const z of [-3.7, 3.4]) { b.cyl(.56, .56, .05, s * .99, .47, z, '#0e0f10', 26, { rz: Math.PI / 2 }); wheel(b, s * .9, z, .49, .26); } b.rbox(.12, .32, .05, s * .85, .75, 5.49, '#8e1512', .02, G).rbox(.24, .16, .05, s * .76, .66, -5.49, '#e8ecee', .03, G);
-  }
-  b.rbox(1.62, 1.1, .05, 0, 1.4, 5.47, '#1c2226', .05, G).rbox(1.74, 1.4, .05, 0, 1.08, -5.47, '#1c2226', .05, G).rbox(1.9, .26, .14, 0, .3, 5.45, '#2a2c2e', .04).rbox(1.9, .26, .14, 0, .3, -5.45, '#2a2c2e', .04); for (const z of [-2.6, 2.4]) b.rbox(1.4, .15, 1.7, 0, 2.8, z, '#c9c8c2', .05);
-  b.box(1.5, .3, .04, 0, 2.5, 5.47, '#101214').sign(num, 1.44, .27, 0, 2.65, 5.5, 0, '#101214', '#e9a83c'); plate(b, 5.52, .86, 0); return b.done(1);
+  const b = new Builder(), wn = []; for (let i = 0; i < 7; i++) wn.push([-4.55 + i * 1.32, -3.3 + i * 1.32]);
+  const S = { big: 1, L: 5.5, W: 1.01, n: 16, y0: .3, r: .03, wz: [-3.5, 3.3], wr: .47, ra: .56, tw: .26, crown: .01, top: [[-5.5, 1.2], [5.5, 1.2]], side: [[.3, .03], [.5, .005], [1.2, .004]], front: [[.3, .1], [.45, .01], [.7, 0], [1.2, .04]], rear: [[.3, .08], [.45, .01], [.7, 0], [1.2, .02]],
+    cab: { w0: .996, w1: .93, f0: -5.45, f1: -5.22, r0: 5.47, r1: 5.38, y0: 1.17, y1: 2.84, n: 14 }, win: wn, seams: [] };
+  const h = shell(b, S, c1), { patch, fx, rx, zAt, T, G, K } = h, M = { m: 'metal' };
+  { const e = [0, fx(.8), zAt(-5.1), zAt(5.1), rx(.8), T]; for (const s of [-1, 1]) b.box(.016, .09, 10.4, s * 1.008, 1.03, 0, c2, { m: 'shine' }); [2, 12, 0, 12, 2].forEach((k, i) => k && patch(e[i], e[i + 1], 1.03, 1.12, c2, { m: 'shine' }, .007, k)); } patch(0, fx(.7), .3, .42, '#24272a', undefined, .008, 5); patch(rx(.8), T, .3, .42, '#24272a', undefined, .008, 5);
+  patch(fx(.56), zAt(-5.36), .6, .82, '#23282c', G, .007, 6); patch(fx(.6), fx(.76), .63, .79, '#cfd7db', { m: 'lampa' }, .012, 3); patch(fx(.8), fx(.9), .63, .79, '#c9742a', G, .012, 3); patch(0, fx(.34), .62, .78, K, undefined, .006, 3); for (const y of [.66, .7, .74]) patch(0, fx(.33), y, y + .012, '#5c6165', M, .012, 3);
+  patch(zAt(5.36), rx(.76), .62, 1.0, '#7c100e', G, .008, 5); patch(zAt(5.42), rx(.79), .66, .74, '#e4ded6', G, .013, 3); patch(zAt(5.42), rx(.79), .84, .96, '#c22218', { m: 'lampa' }, .012, 3);
+  patch(rx(.6), T, .5, .92, new THREE.Color(c1).multiplyScalar(.75).getStyle(), { m: 'shine' }, .005, 3); for (let i = 0; i < 6; i++) patch(rx(.55), T, .56 + i * .055, .575 + i * .055, '#16181a', undefined, .009, 2);
+  for (const z of [-4.62, -.2]) for (const d of [0, .62]) { b.box(.02, 1.85, .57, 1.008, .42, z + d + .32, '#1b2226', G).box(.03, 1.95, .03, 1.008, .4, z + d + .02, '#33383b'); } b.box(.03, 1.95, .03, 1.008, .4, -3.36, '#33383b').box(.03, 1.95, .03, 1.008, .4, 1.06, '#33383b');
+  for (const s of [-1, 1]) b.rbox(.1, .36, .16, s * 1.14, 1.75, -5.42, K, .04).box(.2, .03, .03, s * 1.05, 2.12, -5.4, K);
+  b.rbox(1.5, .2, 2.3, 0, 2.83, 1.9, '#d2d1cb', .06).rbox(1.2, .12, 1.2, 0, 2.83, -2.6, '#c9c8c2', .05).box(1.5, .3, .05, 0, 2.44, 5.42, '#101214').sign(num, 1.44, .27, 0, 2.59, 5.455, 0, '#101214', '#e9a83c').box(1.5, .28, .05, 0, 2.46, -5.33, '#101214').sign(num, 1.44, .25, 0, 2.6, -5.365, Math.PI, '#101214', '#e9a83c'); plate(b, h.at(T, .46, .02)[2], .47, 0); plate(b, h.at(0, .48, .02)[2], .5, Math.PI); return b.done(1);
+}
+function cargo(tarp, cab) { // usti brezentli yuk mashinasi
+  const b = new Builder(), Q = { m: 'metal' }, dk = new THREE.Color(tarp).multiplyScalar(.82).getStyle();
+  b.at(0, -4.55, 0); const S = { big: 1, L: .98, W: 1.0, n: 9, y0: .45, r: .03, wz: [.06], wr: .5, ra: .6, tw: .28, crown: .01, top: [[-1, 1.42], [1, 1.42]], side: [[.45, .03], [.8, 0], [1.42, .006]], front: [[.45, .08], [.6, 0], [.85, 0], [1.42, .05]], rear: [[.45, .02], [1.42, .02]], cab: { w0: .985, w1: .9, f0: -.93, f1: -.68, r0: .95, r1: .9, y0: 1.39, y1: 2.55, n: 9 }, win: [[-.6, .2]], seams: [] };
+  const h = shell(b, S, cab), { patch, fx, zAt, G, K } = h; patch(0, zAt(-.55), .45, .8, '#2b2e31', undefined, .012, 8); patch(fx(.55), fx(.86), .56, .72, '#cfd7db', { m: 'lampa' }, .018, 4); patch(fx(.88), zAt(-.72), .56, .72, '#c9742a', G, .018, 3); patch(0, fx(.72), .92, 1.26, K, undefined, .006, 5); for (const y of [.98, 1.06, 1.14, 1.2]) patch(0, fx(.7), y, y + .018, '#7a8084', Q, .012, 5); plate(b, h.at(0, .6, .03)[2], .6, Math.PI);
+  for (const s of [-1, 1]) b.rbox(.1, .42, .18, s * 1.13, 1.6, -.72, K, .04).box(.2, .03, .03, s * 1.04, 1.96, -.7, K); b.at();
+  b.box(.9, .28, 9.6, 0, .55, .6, '#2a2c2e').box(2.0, .16, 9, 0, .84, 1, '#3c4043', Q); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) b.box(.03, .44, 2.2, s * 1.0, .98, -2.35 + i * 2.24, '#6b7073', Q).box(.05, .5, .05, s * 1.005, .96, -3.45 + i * 2.24, '#4a4f52', Q);
+  // brezent: tomi yumaloq, qovurg'alar orasida biroz osilgan
+  const N = 48, ring = [[1.0, 1.4], [1.005, 1.8], [1, 2.3], [.97, 2.62], [.86, 2.78], [.55, 2.86], [0, 2.9]]; sheet(b, (u, v) => { const [x, y] = ring[v], t = (u / N * 8) % 1, d = .035 * Math.sin(Math.PI * t) ** .7 * (v > 0 && v < 6 ? 1 : v ? .8 : .4); return [Math.max(0, x - (v < 5 ? d : 0)), y - (v > 3 ? d : 0), -3.5 + u * 9 / N]; }, span(0, N, N), [0, 1, 2, 3, 4, 5, 6], tarp, {});
+  for (const z of [-3.5, 5.5]) b.poly((z > 0 ? q => q : q => q.reverse())([...ring.map(([x, y]) => [x, y, z]), ...ring.slice(0, -1).reverse().map(([x, y]) => [-x, y, z])]), dk); b.box(1.98, .44, .04, 0, .98, 5.5, '#6b7073', Q); for (const x of [-.5, 0, .5]) b.box(.03, 1.36, .02, x, 1.42, 5.51, '#2a2c2e');
+  for (const s of [-1, 1]) { for (const z of [2.7, 3.95]) wheel(b, s * .84, z, .5, .28); b.box(.3, .5, .03, s * .84, .3, 4.6, '#1b1d1f').rbox(.3, .14, .05, s * .74, .7, 5.52, '#8e1512', .02, { m: 'oyna' }).rbox(.1, .3, .9, s * .9, .5, -1.5, '#5d6366', .04, Q); } b.box(2, .1, .08, 0, .62, 5.48, '#2a2c2e'); plate(b, 5.53, .56, 0); return b.done(1);
 }
 function stall(name, bg) {
   const b = new Builder(), W = { m: 'yog' }; b.box(2, .9, 11, 0, 0, 0, '#cdb08c', W).box(2.06, .06, 11.06, 0, .9, 0, '#d9d2c4', { m: 'gran' }).rbox(2.1, .32, 11.1, 0, 2.58, 0, bg, .05);
