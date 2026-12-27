@@ -9,6 +9,6 @@ for f in glob.glob('m/*.json'):
     P[i]={f:json.load(open(f)),**{q:u(q) for q in glob.glob(f'm/{i}_*.webp')}}
 for k,v in P.items(): json.dump(v,open(f'dist/p/{k}.json','w'),separators=(',',':'))
 os.makedirs('dist/m');shutil.copy('m/anim.json','dist/m/')
-for f in ['avto.js','daraxt.js','world.js','tosiq.js','city.js','hayot.js','game.js','vendor.js','markaz.js','park.js','city.json','LITSENZIYA.txt']: shutil.copy(f,'dist/')
+for f in ['eskalator.js','avto.js','daraxt.js','world.js','tosiq.js','city.js','hayot.js','game.js','vendor.js','markaz.js','park.js','city.json','salon.json','LITSENZIYA.txt']: shutil.copy(f,'dist/')
 h=open('index.html').read();h=h.replace('<script src="vendor.js">','<script>window.PAKET = 1;</script>\n<script src="vendor.js">');open('dist/index.html','w').write(h)
 print({f:round(os.path.getsize(f)/1e6,2) for f in glob.glob('dist/**',recursive=True) if os.path.isfile(f)})

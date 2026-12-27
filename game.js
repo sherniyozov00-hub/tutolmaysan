@@ -73,7 +73,7 @@ Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 46, bottom: -11, n
 const sunF = new THREE.DirectionalLight('#000', 1); scene.add(sunF, sunF.target); sunF.castShadow = true; sunF.shadow.autoUpdate = false; sunF.shadow.mapSize.set(3072, 3072); sunF.shadow.bias = -.0006; sunF.shadow.normalBias = .12; sunF.shadow.radius = 1.6;
 Object.assign(sunF.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 620 });
 const FM = new THREE.Matrix4(), FC = new THREE.Matrix4(), _fi = new THREE.Matrix4(); let fs = -1e9, fn = 0, fk = 0;
-const YOQ = () => YOQ.s ||= new Set([MAT.oynaT, MAT.suvJ, MAT.glow, MAT.sign, MAT.gran, MAT.brus, MAT.asph, MAT.suv, MAT.led, MAT.pol, MAT.ot, MAT.vitrina]);
+const YOQ = () => YOQ.s ||= new Set([MAT.oynaT, MAT.suvJ, MAT.glow, MAT.sign, MAT.gran, MAT.brus, MAT.asph, MAT.suv, MAT.led, MAT.pol, MAT.polH, MAT.polM, MAT.ot, MAT.vitrina]);
 function kengSoya(s) {
   city.updateMatrixWorld(true); const n = city.children.length; fk++;
   if (Math.abs(s - fs) > 12 || (n !== fn && fk > 20)) { fs = s; fn = n; fk = 0; const on = []; city.traverse(e => { if (e.isMesh && !e.castShadow && e.visible && !YOQ().has(e.material) && !e.userData.soyasiz) { e.castShadow = true; on.push(e); } });
@@ -150,7 +150,7 @@ const LV = [200, 450, 900, 1600, 2600], lvl = k => Math.min(5, S.up[k] || 0), du
 // ---------- Holat ----------
 let mode = 'menu', dist = 0, speed = 0, lane = 1, px = 0, py = 0, vy = 0, slide = 0, from = 1, time = 0, phase = 0, grounded = true;
 let danger = 0, gz = 9, safe = 0, trip = 0, got = 0, bonus = 0, revived = false, power = {}, newStamps = [], beaten = false, dieT = 0, roofM = 0, meter = 0;
-let S0 = 0, done = {}, obs = [], coins = [], items = [], nextRow = 0, busy = [0, 0, 0], sinceItem = 0, zoneNow = ZONES[0], startT = 0;
+let esX = 0, burS = 0, eskU = 0, S0 = 0, done = {}, obs = [], coins = [], items = [], nextRow = 0, busy = [0, 0, 0], sinceItem = 0, zoneNow = ZONES[0], startT = 0;
 const LX = l => (l - 1) * LANE;
 
 function clearWorld() { for (const a of [obs, items]) for (const o of a) city.remove(o.m); obs = []; items = []; coins = []; done = {}; nextRow = 48; busy = [0, 0, 0]; sinceItem = 0; }
@@ -163,7 +163,9 @@ function spawnRow() {
   const s = nextRow, z = theme(S0 + s), hard = Math.min(1, s / 2600), sp = 11 + Math.min(15, s / 190);
   // Keskin burilish va zal eshigida to'siq qo'yilmaydi
   if (RT.curve(S0 + s - 14, S0 + s + 16) > 1 / 42 || Math.min(Math.abs(RT.wrap(S0 + s) - RT.m0), Math.abs(RT.wrap(S0 + s) - RT.m1)) < 14) { if (Math.random() < .6) line(1, s - 3, 5); nextRow = s + 12; return; }
-  const straight = RT.curve(S0 + s, S0 + s + 34) < 1 / 160 && theme(S0 + s + 30) === z;
+  const zl = z === 'mall' || theme(S0 + s + 40) === 'mall' ? RT.loc(S0 + s)[1] : 999, eb = HESK.find(b => zl > b.za - 38 && zl < b.zb + 5);
+  if (eb && zl > eb.za - 12) { busy[eb.l] = Math.max(busy[eb.l], s + (eb.zb + 6 - zl) * 1.04); const id = 'esk' + eb.za + '_' + Math.floor((S0 + s) / RT.L); if (!done[id]) { done[id] = 1; const x = -eb.x; for (let q = eb.za + 1; q < eb.zb - 1; q += 1.5) { const ds = s + (q - zl) * 1.032; if (ds > dist + 4) coins.push({ x, y: eskH(q, x)[0] + .8, s: ds }); } } }
+  const straight = RT.curve(S0 + s, S0 + s + 34) < 1 / 160 && theme(S0 + s + 30) === z && !(eb && zl <= eb.za - 12);
   const isB = busy.map(b => b > s - 1), t = [null, null, null], rnd = Math.random;
   const free = [0, 1, 2].filter(l => !isB[l]), anyB = free.length < 3;
   const pass = l => l >= 0 && l < 3 && !isB[l] && t[l] !== 'S', near = l => pass(l - 1) || pass(l + 1);
@@ -228,14 +230,15 @@ const score = () => Math.floor(dist * (1 + pages()) + got * 5 + bonus);
 function step(dt) {
   time += dt;
   if (mode === 'run') {
-    startT += dt; const d0 = dist; speed = 11 + Math.min(15, dist / 190); const air = power.gilam > 0, v = air ? speed * 1.35 : trip > 0 ? speed * .8 : speed; dist += v * dt; phase += dt * (8 + speed * .42);
+    startT += dt; const d0 = dist; speed = 11 + Math.min(15, dist / 190); const air = power.gilam > 0, bur = RT.curve(S0 + dist - 1, S0 + dist + 4) > 1 / 13; burS += ((bur ? 1 : 0) - burS) * Math.min(1, dt * 5); const v0 = air ? speed * 1.35 : trip > 0 ? speed * .8 : speed, v = v0 + (Math.min(v0, 12.5) - v0) * burS + (eskU ? 1.6 : 0); dist += v * dt; phase += dt * (8 + speed * .42);
     if (power.ikki) bonus += (dist - d0) * (1 + pages());
     for (const k of ['danger', 'safe', 'trip', 'slide']) { if (k === 'danger') danger = Math.max(0, danger - dt); else if (k === 'safe') safe = Math.max(0, safe - dt); else if (k === 'trip') trip = Math.max(0, trip - dt); else slide = Math.max(0, slide - dt); }
     for (const k in power) if ((power[k] -= dt) <= 0) { delete power[k]; if (k === 'gilam') { safe = 1.5; vy = 0; grounded = false; clearAhead(speed * 1.9 + 6); } }
     const tx = LX(lane); px += Math.sign(tx - px) * Math.min(Math.abs(tx - px), dt * (13 + speed * .25));
     while (nextRow < dist + 150) spawnRow();
     // To'qnashuv va yer balandligi
-    let floor = 0;
+    let floor = 0; const ez = inMall(S0 + dist) ? eskH(RT.loc(S0 + dist)[1], px) : 0; eskU = 0;
+    if (ez) { const [h, b, yo] = ez; if (py > h - .8) { floor = h; if (yo && grounded) eskU = 1; if (yo > 0 && !b.t) { b.t = 1; toast('Eskalator!'); } } else if (h < 2 && !air) { from = 1; if (lane === b.l) { lane = 1; stumble(); } } } else for (const b of HESK) b.t = 0;
     for (const o of obs) {
       if (o.v && o.s - dist < o.trig + (o.s0 === undefined ? 13 : 1e9)) { if (o.s0 === undefined) o.s0 = o.s; o.s -= o.v * dt; }
       const f = o.s - o.len / 2, bk = o.s + o.len / 2; if (dist < f - .3 || dist > bk + .25 || air || Math.abs(px - o.x) > o.w / 2 + .22) continue;
@@ -244,7 +247,7 @@ function step(dt) {
       else if (o.kind === 'low') { if (py < o.h - .3 && !o.hit) { o.hit = 1; stumble(); } }
       else if (o.kind === 'high') { if (slide <= 0 && py < o.h && py + 1.65 > o.lo && !o.hit) { o.hit = 1; die(); break; } }
     }
-    if (mode === 'run' && air) { py += (FLY + Math.sin(time * 3) * .12 - py) * Math.min(1, dt * 5); vy = 0; grounded = false; }
+    if (mode === 'run' && air) { const FLY2 = Math.max(FLY, ez ? ez[0] + 1.6 : 0); py += (FLY2 + Math.sin(time * 3) * .12 - py) * Math.min(1, dt * 5); vy = 0; grounded = false; }
     else if (mode === 'run') {
       vy -= 31 * dt; py += vy * dt; if (py <= floor + .001 || (grounded && vy <= 0 && py - floor < .35)) { py = floor; vy = 0; grounded = true; } else grounded = false;
       if (grounded && floor > 2) { roofM += dist - d0; if (roofM >= 1) { track('roof', Math.floor(roofM)); roofM %= 1; } }
@@ -282,7 +285,7 @@ function take(i) {
 const F0 = {}, F1 = {}; let hd = 0, street = '';
 const D = new THREE.Object3D(), look = new THREE.Vector3(); let camX = 0, camY = 0;
 function draw(dt) {
-  life(dt, S0 + dist, mode === 'menu' || mode === 'shop' ? 0 : speed);
+  life(dt, S0 + dist, mode === 'menu' || mode === 'shop' ? 0 : speed); mallHayot(dt, S0 + dist);
   frameDt = dt; WIND.value = time; { const f = RT.at(S0 + dist, F0), a0 = RT.at(S0 + dist + 5, F1).h, a = a0 + Math.round((f.h - a0) / 6.283185) * 6.283185; hd += ((mode === 'menu' || mode === 'shop' ? f.h : (f.h + a) / 2) - hd) * 1; const c = Math.cos(hd), n = Math.sin(hd); city.rotation.y = hd; city.position.set(-(f.x * c + f.z * n), 0, f.x * n - f.z * c); const u = 1.08 + hd; sun.position.set(sun.target.position.x + Math.sin(u) * -16, 18.5, sun.target.position.z + Math.cos(u) * 16); sky.rotation.y = hd; }
   for (const o of obs) if (o.v) place(o.m, S0 + o.s, o.x);
   for (const i of items) { place(i.m, S0 + i.s, i.x, i.y + Math.sin(time * 4) * .1); i.m.rotation.y = time * 2.6; }
@@ -297,8 +300,9 @@ function draw(dt) {
     const tilt = (LX(lane) - px) * -.16; g.rotation.y = tilt;
     hero.pose(mode === 'dying' ? 'fall' : power.gilam ? 'surf' : trip > 0 ? 'trip' : slide > 0 ? 'slide' : !grounded ? 'jump' : 'run', phase);
     g.visible = !(safe > .1 && run && Math.floor(time * 14) % 2 && !power.choy);
-    guard.g.visible = gz < 8.5; const gx = guard.g.position.x + (px + (mode === 'dying' ? .25 : px > 1 ? -.95 : .95) - guard.g.position.x) * Math.min(1, dt * 7); guard.g.position.set(mode === 'dying' ? gx : gx, mode === 'dying' ? 0 : Math.max(0, py - .1) * (gz < 4 ? 1 : 0), gz); guard.g.rotation.y = 0; guard.pose(mode === 'dying' && gz < 1.3 ? 'grab' : 'run', phase + 1);
-    camX += (px * .72 - camX) * Math.min(1, dt * 9); camY += (py * .72 - camY) * Math.min(1, dt * 6);
+    const gE = inMall(S0 + dist) && (py > .3 || eskU) ? eskH(RT.loc(Math.max(0, S0 + dist - gz * .97))[1], px) : 0, zE = gE && py > gE[0] - 2.4; esX += ((zE ? 1 : 0) - esX) * Math.min(1, dt * 6);
+    guard.g.visible = gz < 8.5; const gx = guard.g.position.x + (px + (zE ? .1 : mode === 'dying' ? .25 : px > 1 ? -.95 : .95) - guard.g.position.x) * Math.min(1, dt * 7); guard.g.position.set(mode === 'dying' ? gx : gx, zE ? gE[0] : mode === 'dying' ? 0 : Math.max(0, py - .1) * (gz < 4 ? 1 : 0), gz); guard.g.rotation.y = 0; guard.pose(mode === 'dying' && gz < 1.3 ? 'grab' : 'run', phase + 1);
+    camX += (px * (.72 + .24 * esX) - camX) * Math.min(1, dt * 9); camY += (py * .72 - camY) * Math.min(1, dt * 6);
     const port = cam.aspect < 1; cam.position.set(camX, camY + (port ? 3.75 : 3.2), port ? 5.7 : 5.4); cam.lookAt(look.set(camX * .9, camY + (port ? 2.05 : 1.75), -6));
     if (trip > 0) cam.position.x += Math.sin(time * 60) * .07 * trip;
   }

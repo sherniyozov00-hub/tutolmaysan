@@ -3,7 +3,7 @@
 const city = new THREE.Group(); let CD, RT;
 const SEC = 40, GRP = 80, hash = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
-const day = { top: '#3f7cc0', bot: '#c0d8ee', sun: '#ffe8c8', si: 3.8, hs: '#c6d8ec', hg: '#a0968a', hi: 2.05, sil: '#b3c0c9', lm: 0, ex: 1.14 };
+const day = { top: '#4a82bd', bot: '#cfdfec', sun: '#ffe8c8', si: 3.8, hs: '#cbd8e6', hg: '#a0968a', hi: 2.05, sil: '#b3c0c9', lm: 0, ex: 1.14 };
 const ZONES = [
   { id: 'city', name: 'Gulobod ko‘chasi', a: 0, start: 6, pl: [['Gulobod', 150], ['Bog‘ kirishi', 330], ['Park in Mall', 455]], env: { ...day } },
   { id: 'mall', name: 'Tashkent City Mall', a: 505, start: 604, pl: [['Summit minorasi', 640], ['City Mall atriumi', 750], ['Janubiy maydon', 925]], env: { ...day } },
@@ -13,7 +13,7 @@ const ZONES = [
   { id: 'bulvar', name: 'Boulevard', a: 2894, start: 3030, pl: [['Bulvar boshi', 3080], ['Bulvar favvorasi', 3199], ['Bulvar kafelari', 3320]], env: { ...day, sun: '#ffeacb', hs: '#cfdff0', hg: '#a89a80' } },
 ];
 const inMall = s => { const r = RT.wrap(s); return r > RT.m0 - 1 && r < RT.m1 + 1; };
-const MALLENV = { top: '#3f7cc0', bot: '#e3e8ea', sun: '#fff4e2', si: .9, hs: '#fffaf2', hg: '#f1eadf', hi: 2.3, sil: '#d9d2c5', lm: .5, ex: .97 };
+const MALLENV = { top: '#3f7cc0', bot: '#e0dccf', sun: '#ffe9c8', si: 1.0, hs: '#fff0d6', hg: '#cdb48e', hi: 1.75, sil: '#d9d2c5', lm: .5, ex: .98 };
 
 function route(d) {
   const P = d.route, n = P.length / 2, st = d.step, L = (n - 1) * st, lp = d.loop * st, H = new Float32Array(n), K = new Float32Array(n);
@@ -28,6 +28,16 @@ function route(d) {
     // yo'lak o'qidan chap va o'ng bordyurgacha masofa
     lr(s) { const i = wrap(s) / st / 5, k = Math.min(d.LR.length / 2 - 2, Math.floor(i)), t = i - k; return [(d.LR[k * 2] + (d.LR[k * 2 + 2] - d.LR[k * 2]) * t) / 10, (d.LR[k * 2 + 1] + (d.LR[k * 2 + 3] - d.LR[k * 2 + 1]) * t) / 10]; },
     sec: s => d.sec[Math.min(d.sec.length - 1, Math.floor(wrap(s) / SEC))], cross: s => { const i = wrap(s) / st; return d.X.some(([a, b]) => i >= a && i <= b); } };
+}
+// Mall markazida yo'l ko'rgazma atrofida bir marta to'liq aylanadi va keyin chiqib ketadi. Marshrutga 20 nuqta (40 m) qo'shiladi.
+const AYL = { R: 7.6, A: 27 };
+function zalAylana(d) {
+  const [a, b] = d.mall, P = d.route, st = d.step, K = 20, f = RT.at((RT.m0 + RT.m1) / 2, {}), C = { x: f.x, z: f.z, ry: Math.PI - f.h }, c = Math.cos(C.ry), n = Math.sin(C.ry), loc = i => { const x = P[i * 2] / 10 - C.x, z = P[i * 2 + 1] / 10 - C.z; return [x * c - z * n, x * n + z * c]; }, [xa, za] = loc(a), [xb, zb] = loc(b), Q = [], sm = t => t * t * t * (t * (6 * t - 15) + 10), { R, A } = AYL;
+  for (let z = za; z < -A; z += .1) Q.push([xa * Math.max(0, 1 - (z - za) / 25), z]); for (let z = -A; z < 0; z += .1) Q.push([R * sm((z + A) / A), z]); for (let t = 0; t < 6.28319; t += .01) Q.push([R * Math.cos(t), R * Math.sin(t)]); for (let z = .05; z < A; z += .1) Q.push([R * sm(1 - z / A), z]); for (let z = A; z < zb; z += .1) Q.push([xb * Math.max(0, 1 - (zb - z) / 25), z]); Q.push([xb, zb]);
+  const L = [0]; for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); const N = b - a + K, T = L[L.length - 1], ins = []; let j = 0; for (let i = 0; i <= N; i++) { const s = T * i / N; while (j < L.length - 2 && L[j + 1] < s) j++; const t = Math.min(1, (s - L[j]) / (L[j + 1] - L[j] || 1)), x = Q[j][0] + (Q[j + 1][0] - Q[j][0]) * t, z = Q[j][1] + (Q[j + 1][1] - Q[j][1]) * t; ins.push((C.x + x * c + z * n) * 10, (C.z - x * n + z * c) * 10); }
+  P.splice(a * 2, (b - a + 1) * 2, ...ins); const mid = (a + b) / 2, sh = K * st, q = Math.floor(mid * st / SEC); d.mall = [a, b + K]; for (const e of d.X) if (e[0] > mid) { e[0] += K; e[1] += K; } d.sec.splice(q, 0, d.sec[q]); d.S.splice(q, 0, []); const k = Math.floor(mid / 5) * 2; d.LR.splice(k, 0, ...Array.from({ length: K / 5 * 2 }, (_, i) => d.LR[k + i % 2]));
+  for (const z of ZONES) { if (z.a > mid * st + 20) z.a += sh; if (z.start > mid * st + 20) z.start += sh; for (const p of z.pl) if (p.s > mid * st + 20) p.s += sh; }
+  RT = route(d); RT.C = C; const o = {}; RT.loc = s => { RT.at(s, o); const x = o.x - C.x, z = o.z - C.z; return [x * c - z * n, x * n + z * c]; }; RT.sz = z => { if (z < 0) { for (let s = RT.m0; s < RT.m1; s += .25) if (RT.loc(s)[1] >= z) return s; } else for (let s = RT.m1; s > RT.m0; s -= .25) if (RT.loc(s)[1] <= z) return s; return RT.m0; }; RT.joy = (x, z) => [C.x + x * c + z * n, C.z - x * n + z * c];
 }
 const fr = {}; const place = (o, s, lx, y = 0) => { RT.at(s, fr); o.position.set(fr.x + Math.cos(fr.h) * lx, y, fr.z + Math.sin(fr.h) * lx); o.rotation.y = -fr.h; return o; };
 const zoneOf = s => { const w = RT.wrap(s); let r = ZONES[0]; for (const z of ZONES) if (z.a <= w) r = z; return r; };
@@ -47,7 +57,7 @@ function ribbon(P, N, U, C, pts, w, y, t, col) {
 function mesh(f, m) { const P = [], N = [], U = [], C = []; f(P, N, U, C); if (!P.length) return; const g = new THREE.BufferGeometry(), A = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); A('position', P, 3); A('normal', N, 3); A('uv', U, 2); A('color', C, 3); let e; for (const q of bolak(g)) { e = new THREE.Mesh(q, m); e.receiveShadow = true; city.add(e); } return e; }
 function groundAll(d) {
   const lift = m => m;
-  { const m = RT.at((RT.m0 + RT.m1) / 2, {}), c = Math.cos(Math.PI - m.h), n = Math.sin(Math.PI - m.h), q = [[-19, -127], [19, -127], [19, 127], [-19, 127]].flatMap(([x, z]) => [(m.x + x * c + z * n) * 10, (m.z - x * n + z * c) * 10]); const G0 = 60, X0 = Math.floor(Math.min(q[0], q[2], q[4], q[6]) / 10 / G0) * G0, X1 = Math.ceil(Math.max(q[0], q[2], q[4], q[6]) / 10 / G0) * G0, Z0 = Math.floor(Math.min(q[1], q[3]) / 10 / G0) * G0, Z1 = Math.ceil(Math.max(q[5], q[7]) / 10 / G0) * G0, sq = (x, z, X, Z) => [x * 10, z * 10, X * 10, z * 10, X * 10, Z * 10, x * 10, Z * 10];
+  { const m = RT.C, c = Math.cos(m.ry), n = Math.sin(m.ry), q = [[-19, -127], [19, -127], [19, 127], [-19, 127]].flatMap(([x, z]) => [(m.x + x * c + z * n) * 10, (m.z - x * n + z * c) * 10]); const G0 = 60, X0 = Math.floor(Math.min(q[0], q[2], q[4], q[6]) / 10 / G0) * G0, X1 = Math.ceil(Math.max(q[0], q[2], q[4], q[6]) / 10 / G0) * G0, Z0 = Math.floor(Math.min(q[1], q[3]) / 10 / G0) * G0, Z1 = Math.ceil(Math.max(q[5], q[7]) / 10 / G0) * G0, sq = (x, z, X, Z) => [x * 10, z * 10, X * 10, z * 10, X * 10, Z * 10, x * 10, Z * 10];
     mesh((...a) => { for (let x = -2400; x < 300; x += G0) for (let z = -360; z < 2340; z += G0) if (!(x >= X0 && x < X1 && z >= Z0 && z < Z1)) flat(...a, sq(x, z, x + G0, z + G0), 0, -.42, 2.5, '#cfcac0'); flat(...a, sq(X0, Z0, X1, Z1), [q], -.42, 2.5, '#cfcac0');
       for (let x = -4800; x < 2700; x += 300) for (let z = -2760; z < 4740; z += 300) if (!(x >= -2400 && x < 300 && z >= -360 && z < 2340)) flat(...a, sq(x, z, x + 300, z + 300), 0, -.42, 2.5, '#a7ab98'); }, MAT.gran); }
   mesh((...a) => { for (const g of d.G) if (g[0] === 2) flat(...a, g[1], g[2], -.34, 2, '#d9d3c8'); }, lift(MAT.brus, 1));
@@ -163,7 +173,7 @@ function part(g) {
 }
 let ALLT = null;
 function treesAll() { if (ALLT) return ALLT; const o = []; for (let i = 0; i < CD.T.length; i += 2) { const x = CD.T[i] / 10, z = CD.T[i + 1] / 10, h = hash(x * 3.7 + z * 1.1), f = hash(z * 7 + x), t = h < .42 ? 'chinor' : h < .58 ? 'terak' : h < .76 ? 'archa' : h < .9 ? 'orik' : 'tol'; o.push({ t, x, y: 0, z, r: f * 6.28, s: ({ chinor: .62, terak: .62, archa: .5, orik: .85, tol: .62 })[t] * (.78 + f * .4), v: Math.floor(f * 9), c: .84 + h * .28 }); }
-  for (let a = 4; a < RT.L - 4; a += 9) for (const q of [-1, 1]) { const s0 = Math.floor(a / 40) * 40; if ((a > 1500 && /Yangi/.test(RT.sec(a)[1])) || hash(s0 + (a - s0) * q) >= .9 || RT.cross(a) || mallYol(a) || tor(a) || RT.curve(a - 5, a + 5) > .03) continue; const B = theme(a) === 'piyoda', l = q < 0 ? -RT.lr(a)[0] - 1.9 : RT.lr(a)[1] + 1.9, f = RT.at(a, {}), h = hash(a * q + 9); o.push({ t: B ? 'orik' : h < .8 ? 'chinor' : 'terak', x: f.x + Math.cos(f.h) * l, y: .12, z: f.z + Math.sin(f.h) * l, r: h * 40, s: (B ? .74 : h < .8 ? .6 : .6) * (.88 + hash(a) * .26), v: Math.floor(h * 90), c: .88 + h * .25 }); }
+  for (let a = 4; a < RT.L - 4; a += 9) for (const q of [-1, 1]) { const s0 = Math.floor(a / 40) * 40; if ((a > 1540 && /Yangi/.test(RT.sec(a)[1])) || hash(s0 + (a - s0) * q) >= .9 || RT.cross(a) || mallYol(a) || tor(a) || RT.curve(a - 5, a + 5) > .03) continue; const B = theme(a) === 'piyoda', l = q < 0 ? -RT.lr(a)[0] - 1.9 : RT.lr(a)[1] + 1.9, f = RT.at(a, {}), h = hash(a * q + 9); o.push({ t: B ? 'orik' : h < .8 ? 'chinor' : 'terak', x: f.x + Math.cos(f.h) * l, y: .12, z: f.z + Math.sin(f.h) * l, r: h * 40, s: (B ? .74 : h < .8 ? .6 : .6) * (.88 + hash(a) * .26), v: Math.floor(h * 90), c: .88 + h * .25 }); }
   o.push(...PLUS); for (const t of o) if (t.t === 'tol' && !t.q) t.q = 1; const X = (t, cx, cz, r, w, d) => { const k = Math.cos(r), s = Math.sin(r), u = (t.x - cx) * k - (t.z - cz) * s, v = (t.x - cx) * s + (t.z - cz) * k; return Math.abs(u) < w && Math.abs(v) < d; }; return ALLT = o.filter(t => !yolda(t.x, t.z, 5.7) && !X(t, -1086, 1298, -.085, 68, 49) && !X(t, -841, 1379, -.076, 95, 34)); }
 // Bog' ichidagi yo'l ustiga hech narsa tushmasin
 let BOGN = null; const yolda = (x, z, d) => { if (!BOGN) { BOGN = []; for (let s = 0; s < RT.L; s += 3) if (tor(s)) { const f = RT.at(s, {}); BOGN.push([f.x, f.z]); } } return BOGN.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < d * d); };
@@ -174,10 +184,10 @@ function stream(s, all) {
   for (const [g, o] of parts) if (!want.includes(g)) { city.remove(o); o.traverse(e => { if (e.isMesh) e.geometry.dispose(); }); parts.delete(g); }
   for (const g of want) if (!parts.has(g)) { const o = part(g); if (o) parts.set(g, o); if (!all) break; }
   const k = Math.floor(w / 20); if (k !== curSec || all) { curSec = k; const f = RT.at(s + 22, {}); forest.fill(treesAll(), f.x, f.z, f.h); }
-  const im = w > RT.m0 - 230 && w < RT.m1 + 30; for (const g of zallar) g.visible = im && g.s > w - (g.uz ? 40 : 24) && g.s < w + (g.uz || 300);
+  const im = w > RT.m0 - 230 && w < RT.m1 + 30; const zc = im ? RT.loc(w)[1] : 0, ayl = im && Math.abs(zc) < AYL.R + 1 && w > RT.m0 && w < RT.m1; if (KON.length) konYur(w, zc, im, WIND.value); if (im) zina.yur(WIND.value, zc); zina.g.visible = im; for (const g of zallar) g.visible = im && (ayl ? Math.abs(g.z - zc) < (g.uz ? 90 : 300) : g.z > zc - (g.ort || (g.uz ? 46 : 26)) && g.z < zc + (g.uz || 300));
 }
 async function buildCity(data) {
-  CD = data; RT = route(CD); for (const z of ZONES) z.pl = z.pl.map(([n, s]) => ({ n, s })); groundAll(CD);
+  CD = data; RT = route(CD); for (const z of ZONES) z.pl = z.pl.map(([n, s]) => ({ n, s })); zalAylana(CD); groundAll(CD);
   { const b = new Builder(); CD.B.forEach((_, i) => building(b, CD, i, false)); const m = b.done()(); m.traverse(e => { e.castShadow = false; }); city.add(m); }
   markaz(); city.add(forest.g);
 }

@@ -16,7 +16,9 @@ Keyin brauzerda `http://localhost:8000`. Tarqatish nusxasi: `python3 paket.py` (
 |---|---|
 | `game.js` | o'yin mantig'i, tangalar, pasport, do'kon, boshqaruv |
 | `daraxt.js` | daraxtlarni o'stiradi (shox, tana, barg) |
-| `avto.js` | mall ichidagi avtosalon, mashinalar va taxtachalar |
+| `avto.js` | mall ichidagi showroom: mashinalar va taxtachalar |
+| `eskalator.js` | ishlaydigan eskalatorlar va 2-qavat ko'prigi |
+| `salon.json` | showroomga diler modelini qo'yish (pastga qarang) |
 | `city.js` | haqiqiy xaritadan ko'cha, bino, daraxt va bekatlarni quradi |
 | `markaz.js` | City Mall, Hilton, Nest One va boshqa markaz binolari |
 | `city.json` | xarita ma'lumoti (OpenStreetMap, ODbL) |
@@ -26,3 +28,13 @@ Keyin brauzerda `http://localhost:8000`. Tarqatish nusxasi: `python3 paket.py` (
 | `tools/` | xarita, tekstura va model tayyorlash skriptlari |
 
 Litsenziyalar: `LITSENZIYA.txt`. Xarita: © OpenStreetMap contributors.
+
+## Showroomga haqiqiy mashina qo'yish
+
+Brend yoki diler bilan kelishilgan, litsenziyasi bor `.glb` modelni papkaga soling va `salon.json` ga yozing:
+
+```json
+{ "3": { "nomi": "MODEL NOMI", "yili": "2026-yil", "q": [["Motor", "..."], ["Quvvat", "..."]], "fayl": "model.glb", "uzunligi": 4.6 } }
+```
+
+Raqam - `avto.js` dagi `SALON` ro'yxatidagi joy (0 - markazdagi aylana, 1-8 - yon tomonlar). `fayl` yozilmasa, faqat taxtachadagi yozuv o'zgaradi.
