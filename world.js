@@ -4,7 +4,7 @@ const LANE = 2.3, CHUNK = 30;
 
 // Dunyoni ufqqa qarab egish (soya hisobiga tegmaydi)
 THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('gl_Position = projectionMatrix * mvPosition;', `#ifndef DEPTH_PACKING
-  mvPosition.y -= mvPosition.z * mvPosition.z * 0.00022;
+  mvPosition.y -= mvPosition.z * mvPosition.z * 0.00004;
   #endif
   gl_Position = projectionMatrix * mvPosition;`);
 
@@ -65,16 +65,15 @@ function melonTex() {
 }
 const vit = T('vitrina');
 const MAT = {
-  lit: lam({}), glow: new THREE.MeshBasicMaterial(VC), sign: new THREE.MeshLambertMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: .12 }),
+  lit: lam({}), glow: new THREE.MeshBasicMaterial(VC), sign: new THREE.MeshLambertMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: .32 }),
   shine: std({ roughness: .3, metalness: .25 }), oyna: std({ roughness: .06, metalness: .55 }), metal: std({ roughness: .42, metalness: .75 }), suv: std({ roughness: .05, metalness: .3 }),
   asph: lam(nl('asph', .8)), brus: lam(nl('brus')), brusq: lam(nl('brusq')), gran: lam(nl('gran', .7)), gisht: lam(nl('gisht')), suvoq: lam(nl('suvoq', .6)), yog: lam(nl('yog')), mays: lam({ map: T('mays') }),
-  zal: std({ map: T('zal'), roughness: .2, metalness: 0 }),
-  panel: facade('panel'), uy: facade('uy'), tosh: facade('tosh'), shisha: facade('shisha', { roughness: .1, metalness: .5 }),
-  vitrina: lam({ map: vit, emissiveMap: vit, emissive: '#ffffff', emissiveIntensity: .3 }),
+  panel: facade('panel'), uy: facade('uy'), tosh: facade('tosh'),
+  vitrina: lam({ map: vit, emissiveMap: vit, emissive: '#ffffff', emissiveIntensity: .5 }),
   lampa: lam({ emissive: '#ffd9a0', emissiveIntensity: .15 }), ot: lam({ map: bladeTex(), alphaTest: .4, side: THREE.DoubleSide }), gilam: lam({ map: rugTex(), side: THREE.DoubleSide }), tarvuz: std({ map: melonTex(), roughness: .45 }),
 };
 NIGHT.push([MAT.lampa, 2.2], [MAT.vitrina, .55], [MAT.sign, .55]);
-const TILE = { asph: [3.75, 3.75], brus: [2, 2], brusq: [2, 2], gran: [2.5, 2.5], gisht: [2, 2], suvoq: [6, 6], yog: [2, 2], mays: [3, 3], zal: [5, 5], panel: [12, 12], uy: [12, 12], tosh: [12, 12], shisha: [12, 12], vitrina: [12, 3], ot: 1, gilam: 1, tarvuz: 1 };
+const TILE = { asph: [3.75, 3.75], brus: [2, 2], brusq: [2, 2], gran: [2.5, 2.5], gisht: [2, 2], suvoq: [6, 6], yog: [2, 2], mays: [3, 3], zal: [5, 5], panel: [12, 12], uy: [12, 12], tosh: [12, 12], shisha: [12, 12], vitrina: [16, 4], ot: 1, gilam: 1, tarvuz: 1 };
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color(), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 class Builder {
@@ -147,9 +146,21 @@ const CAP = 130, forest = (() => {
     kinds[t] = seeds.map(q => { const { bark, leaf } = D.GROW[t](q), mk = (l, near) => l.map(([a, m]) => { const e = new THREE.InstancedMesh(a, m, CAP); e.count = 0; e.frustumCulled = false; e.castShadow = near; e.receiveShadow = near; e.setColorAt(0, _c.set('#fff')); g.add(e); return e; });
       return [mk([...(bark ? [[bark, bm]] : []), [leaf, lm]], true), mk([...(bark ? [[stem(bark), bm]] : []), [lighter(leaf, 3, 1.62), lm]], false)]; }); }
   const each = f => { for (const t in kinds) for (const v of kinds[t]) for (const l of v) for (const e of l) f(e); };
-  return { g, fill(spots, x, z) {
-    each(e => { e.count = 0; });
-    for (const s of spots) { const l = kinds[s.t][s.v % kinds[s.t].length][(s.x - x) ** 2 + (s.z - z) ** 2 < 3800 ? 0 : 1], i = l[0].count; if (i >= CAP) continue; _m.compose(V3(s.x, s.y, s.z), _q.setFromAxisAngle(V3(0, 1, 0), s.r), V3(s.s, s.s, s.s)); for (const e of l) { e.setMatrixAt(i, _m); e.setColorAt(i, _c.setRGB(s.c, s.c, s.c * .96)); e.count = i + 1; } }
+    // Uzoqdagi daraxtlar: modelning o'zidan olingan surat, kameraga qarab turadi
+  const NI = 3200, cells = {}, list = []; for (const t in kinds) kinds[t].forEach((v, i) => { cells[t + i] = list.length; list.push([t, v[0]]); });
+  let far = null; const iu = new Float32Array(NI * 4), ip = new Float32Array(NI * 4);
+  function bake(renderer) {
+    const N = 4, Z = 512, rt = new THREE.WebGLRenderTarget(N * Z, N * Z, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, samples: 4 }); rt.texture.anisotropy = 4; const sc = new THREE.Scene(), sun = new THREE.DirectionalLight('#fff1dc', 3.2); sun.position.set(-1, 1.7, 1); sc.add(sun, new THREE.HemisphereLight('#c9def2', '#8a8468', 1.5)); const old = renderer.getClearColor(new THREE.Color()).clone(), oa = renderer.getClearAlpha(), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.setClearColor('#2e4020', 0); renderer.clear(); renderer.autoClear = false;
+    const sz = list.map(([t, l], k) => { const g = new THREE.Group(); let R = 0, H = 0; for (const e of l) { e.geometry.computeBoundingBox(); const q = e.geometry.boundingBox; R = Math.max(R, -q.min.x, q.max.x, -q.min.z, q.max.z); H = Math.max(H, q.max.y); const m = e.material, n = new THREE.MeshLambertMaterial({ map: m.map, vertexColors: m.vertexColors, side: m.side, alphaTest: m.alphaTest }); g.add(new THREE.Mesh(e.geometry, n)); } const S = Math.max(R * 2, H) * 1.02, cam = new THREE.OrthographicCamera(-S / 2, S / 2, S, 0, .1, 200); cam.position.set(0, 0, 100); sc.add(g); rt.viewport.set((k % N) * Z, Math.floor(k / N) * Z, Z, Z); rt.scissor.copy(rt.viewport); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.render(sc, cam); sc.remove(g); return S; });
+    renderer.setRenderTarget(null); renderer.setClearColor(old, oa); renderer.autoClear = true; renderer.toneMapping = tm; cells.sz = sz;
+    const geo = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1); pl.translate(0, .5, 0); geo.index = pl.index; geo.setAttribute('position', pl.attributes.position); geo.setAttribute('uv', pl.attributes.uv); geo.setAttribute('iu', new THREE.InstancedBufferAttribute(iu, 4)); geo.setAttribute('ip', new THREE.InstancedBufferAttribute(ip, 4)); geo.instanceCount = 0;
+    const mat = new THREE.MeshBasicMaterial({ map: rt.texture, alphaTest: .3 }); mat.onBeforeCompile = s => { s.vertexShader = 'attribute vec4 iu;attribute vec4 ip;varying float vT;\n' + s.vertexShader.replace('#include <uv_vertex>', 'vT=iu.w;vMapUv=(vec2(mod(iu.x,4.),floor(iu.x/4.))+vec2(iu.z>0.?uv.x:1.-uv.x,uv.y)*.996+.002)/4.;').replace('#include <project_vertex>', `vec4 mvPosition=modelViewMatrix*vec4(ip.xyz,1.);vec3 upv=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);mvPosition.xyz+=upv*position.y*iu.y;mvPosition.x+=position.x*iu.y;mvPosition.y-=mvPosition.z*mvPosition.z*0.00004;gl_Position=projectionMatrix*mvPosition;`); s.fragmentShader = 'varying float vT;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=vT/max(.5,sampledDiffuseColor.a);diffuseColor.a=smoothstep(.0,.6,diffuseColor.a);'); };
+    far = new THREE.Mesh(geo, mat); far.frustumCulled = false; g.add(far);
+  }
+  return { g, bake, fill(spots, x, z) {
+    each(e => { e.count = 0; }); let nf = 0;
+    for (const s of spots) { const vi = s.v % kinds[s.t].length, d2 = (s.x - x) ** 2 + (s.z - z) ** 2; if (d2 > 11000 && far) { if (nf < NI) { const c = cells[s.t + vi], S = cells.sz[c] * s.s; iu.set([c, S, s.r % 1 > .5 ? 1 : -1, s.c], nf * 4); ip.set([s.x, s.y, s.z, 0], nf * 4); nf++; } continue; } const l = kinds[s.t][vi][d2 < 2700 ? 0 : 1], i = l[0].count; if (i >= CAP) continue; _m.compose(V3(s.x, s.y, s.z), _q.setFromAxisAngle(V3(0, 1, 0), s.r), V3(s.s, s.s, s.s)); for (const e of l) { e.setMatrixAt(i, _m); e.setColorAt(i, _c.setRGB(s.c, s.c, s.c * .96)); e.count = i + 1; } }
+    if (far) { far.geometry.instanceCount = nf; far.geometry.attributes.iu.needsUpdate = far.geometry.attributes.ip.needsUpdate = true; }
     each(e => { e.visible = e.count > 0; if (e.visible) { e.instanceMatrix.needsUpdate = true; e.instanceColor.needsUpdate = true; } });
   } };
 })();

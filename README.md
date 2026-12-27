@@ -1,6 +1,6 @@
 # Tutolmaysan
 
-Toshkentning haqiqiy ko'chalarida o'ynaladigan 3D runner. Qahramon qo'riqchidan qochadi: Tashkent City, Amir Temur xiyoboni, Navoiy ko'chasi, Chorsu va Furqat ko'chasi bo'ylab 13 km.
+Tashkent City markazida o'ynaladigan 3D runner. Yopiq halqa 3,4 km: park, City Mall ichi, Hilton, Kongress-xoll, Nest One, JW Marriott va Boulevard.
 
 ## Ishga tushirish
 
@@ -16,6 +16,7 @@ Keyin brauzerda `http://localhost:8000`. Tarqatish nusxasi: `python3 paket.py` (
 |---|---|
 | `game.js` | o'yin mantig'i, tangalar, pasport, do'kon, boshqaruv |
 | `city.js` | haqiqiy xaritadan ko'cha, bino, daraxt va bekatlarni quradi |
+| `markaz.js` | City Mall, Hilton, Nest One va boshqa markaz binolari |
 | `city.json` | xarita ma'lumoti (OpenStreetMap, ODbL) |
 | `tosiq.js` | yo'ldagi to'siqlar va mashinalar ro'yxati |
 | `hayot.js` | oqib turgan mashinalar va yo'lovchilar |

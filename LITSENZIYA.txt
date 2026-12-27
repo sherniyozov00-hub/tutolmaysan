@@ -54,7 +54,7 @@ THE SOFTWARE.
 4) Xarita (city.json): © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
    Shu ma'lumotdan tayyorlangan city.json ham ODbL 1.0 shartlarida tarqatiladi.
 
-5) Mashhur binolar modeli (mashhur.js): DIY0R/tashkent-3d, https://github.com/DIY0R/tashkent-3d
+5) Bino o'lchamlari va joylashuviga oid tadqiqot: DIY0R/tashkent-3d, https://github.com/DIY0R/tashkent-3d
 
 MIT License
 

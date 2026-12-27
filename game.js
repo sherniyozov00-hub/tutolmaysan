@@ -6,6 +6,7 @@ const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFull
 const fmt = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
 let S = { coins: 0, best: 0, own: ['jaket'], fit: 'jaket', who: 'yigit', stamps: {}, streak: 0, last: 0, day: '', prog: [0, 0, 0], paid: [0, 0, 0], mute: false, runs: 0, up: {}, soft: false, from: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+if (S.map !== 2) { S.map = 2; S.from = 1; S.stamps = {}; } // yangi xarita: Tashkent City markazi
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 // ---------- Kunlik vazifalar ----------
@@ -62,20 +63,20 @@ function music() {
 
 // ---------- Sahna ----------
 const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-const DPR = devicePixelRatio || 1, top = () => S.soft ? Math.min(DPR, 1.6) : Math.min(DPR, 2.5); let ratio = top(); renderer.setPixelRatio(ratio);
+const DPR = devicePixelRatio || 1, top = () => S.soft ? Math.min(DPR, 1.6) : Math.min(DPR, 3); let ratio = top(); renderer.setPixelRatio(ratio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .25, 900); scene.fog = new THREE.Fog('#c8d5dd', 70, 330);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .25, 2600); scene.fog = new THREE.Fog('#c3dbee', 160, 1500);
 const hemi = new THREE.HemisphereLight('#fff', '#ccc', 1.6), sun = new THREE.DirectionalLight('#fff', 2.4); scene.add(hemi, sun, sun.target);
-sun.position.set(-13, 21, 6); sun.target.position.set(0, 0, -9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .035; sun.shadow.radius = 2.5;
-Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 30, bottom: -13, near: 1, far: 60 });
-const sky = new THREE.Mesh(new THREE.SphereGeometry(800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() } },
+sun.position.set(-13, 21, 6); sun.target.position.set(0, 0, -9); sun.castShadow = true; sun.shadow.mapSize.set(3072, 3072); sun.shadow.bias = -.0005; sun.shadow.normalBias = .035; sun.shadow.radius = 2.5;
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 46, bottom: -11, near: 1, far: 90 });
+const sky = new THREE.Mesh(new THREE.SphereGeometry(2300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() } },
   vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `varying vec3 d;uniform vec3 a;uniform vec3 b;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float v=0.,w=.5;for(int i=0;i<6;i++){v+=w*n2(p);p=p*2.03+vec2(1.7,9.2);w*=.5;}return v;}
-  void main(){vec3 n=normalize(d);vec3 c=mix(b,a,pow(smoothstep(-.02,.75,n.y),.62));
-  if(n.y>.02){vec2 p=n.xz/(n.y+.18)*1.15;float f=fb(p+fb(p*.8)*.6),k=smoothstep(.55,.86,f)*smoothstep(.03,.3,n.y),sh=smoothstep(.45,.9,fb(p+vec2(.12,-.08)));c=mix(c,mix(vec3(1.02),b*.82,sh*.75),k*.8);}
+  void main(){vec3 n=normalize(d);vec3 c=mix(b,a,pow(smoothstep(-.02,.62,n.y),.58));
+  if(n.y>.02){vec2 p=n.xz/(n.y+.18)*1.15;float f=fb(p+fb(p*.8)*.6),k=smoothstep(.60,.92,f)*smoothstep(.03,.3,n.y),sh=smoothstep(.45,.9,fb(p+vec2(.12,-.08)));c=mix(c,mix(vec3(1.02),b*.82,sh*.75),k*.8);}
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -86,7 +87,7 @@ const skyline = (() => {
   x.beginPath(); x.moveTo(660, 256); x.lineTo(676, 60); x.lineTo(679, 4); x.lineTo(682, 60); x.lineTo(698, 256); x.fill(); x.fillRect(666, 86, 26, 12);
   const t = new THREE.CanvasTexture(c), m = new THREE.Mesh(new THREE.PlaneGeometry(460, 46), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false })); m.position.set(0, 40, -215); m.renderOrder = -1; m.frustumCulled = false; scene.add(m); return m;
 })();
-function size() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 64 : 50; cam.updateProjectionMatrix(); }
+function size() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 68 : 52; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 
 const env = {}, C = v => new THREE.Color(v);
@@ -106,8 +107,8 @@ await Promise.all([dress(), ...waits]);
 const shield = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 14), new THREE.MeshBasicMaterial({ color: '#5fe0b0', transparent: true, opacity: .28, depthWrite: false })); shield.visible = false; scene.add(shield);
 
 // Shisha va lak uchun haqiqiy osmon va zal akslari
-const ENVS = []; { const pm = new THREE.PMREMGenerator(renderer); await Promise.all(['kun', 'zal_env', 'oqshom'].map((n, i) => picture(`t/${n}.webp`, 't').then(im => { const t = new THREE.Texture(im); t.needsUpdate = true; t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; ENVS[i] = pm.fromEquirectangular(t).texture; }))); }
-scene.add(city); await buildCity(await fetch('city.json').then(r => r.json()));
+const ENVS = []; { const pm = new THREE.PMREMGenerator(renderer); await Promise.all(['kun', 'zal_env', 'oqshom'].map((n, i) => picture(`t/${n}.webp`, 't').then(im => { const t = new THREE.Texture(im); t.needsUpdate = true; t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; ENVS[i] = pm.fromEquirectangular(t).texture; }))); { const q = new THREE.Scene(), k = sky.material.clone(); k.uniforms.a.value.set('#2a6fbe'); k.uniforms.b.value.set('#cfe3f2'); const B = c => new THREE.MeshBasicMaterial({ color: c }); q.add(new THREE.Mesh(new THREE.SphereGeometry(90, 32, 20), k)); const f = new THREE.Mesh(new THREE.CircleGeometry(90, 32), B('#77766f')); f.rotation.x = -Math.PI / 2; f.position.y = -2; q.add(f); for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, h = 5 + hash(i) * (i % 5 ? 9 : 30), m = new THREE.Mesh(new THREE.BoxGeometry(7 + hash(i * 3) * 6, h, 6), B(['#8d9aa3', '#b9b3a6', '#5f7d96', '#a39a8a', '#6d8258'][i % 5])); m.position.set(Math.cos(a) * 62, h / 2 - 2, Math.sin(a) * 62); m.lookAt(0, h / 2 - 2, 0); q.add(m); } const s = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 52, 40) })); s.position.set(-40, 48, 38); q.add(s); ENVS[0] = pm.fromScene(q, 0, .1, 200).texture; } }
+forest.bake(renderer); scene.add(city); await buildCity(await fetch('city.json').then(r => r.json()));
 // Tangalar
 const NC = 260, coinMesh = (() => { const b = new THREE.CylinderGeometry(.34, .34, .1, 32); b.rotateX(Math.PI / 2); return new THREE.InstancedMesh(b, new THREE.MeshStandardMaterial({ color: '#d9a43a', emissive: '#7a4d0a', emissiveIntensity: .45, metalness: .6, roughness: .3 }), NC); })();
 const coinIn = new THREE.InstancedMesh((() => { const b = new THREE.BoxGeometry(.2, .2, .12); b.rotateZ(Math.PI / 4); return b; })(), new THREE.MeshStandardMaterial({ color: '#f0cf7a', emissive: '#7a4d0a', emissiveIntensity: .4, metalness: .5, roughness: .32 }), NC);
@@ -183,7 +184,7 @@ function spawnRow() {
 
 function reset() {
   clearWorld(); dist = 0; lane = from = 1; px = py = vy = slide = 0; danger = 3.2; gz = 2.6; safe = 0; trip = 0; got = bonus = roofM = 0; revived = beaten = false; power = {}; newStamps = []; speed = 11; meter = 0; startT = 0;
-  S0 = ZONES[S.from || 0].start; stream(S0, 1);
+  S0 = ZONES[S.from = S.from < ZONES.length ? S.from : 0].start; stream(S0, 1);
 }
 function toMenu() { mode = 'menu'; reset(); speed = 0; dress(); ui(); }
 function start() { audio(); if (AC) AC.resume(); daily(); reset(); mode = 'run'; S.runs++; save(); ui(); sfx('whistle'); if (S.runs < 4) hint(matchMedia('(pointer:coarse)').matches ? 'Yo‘nalishni barmoq bilan suring: chap, o‘ng, tepa, past' : 'Strelkalar: chap, o‘ng, tepaga sakrash, pastga sirpanish'); }
@@ -244,8 +245,8 @@ function step(dt) {
     dieT += dt; gz += (.85 - gz) * Math.min(1, dt * 5); py = Math.max(0, py - dt * 9); if (dieT > 1.25) over();
   }
   sparkStep(dt); if (mode === 'run' && grounded && (dust += dt) > .09) { dust = 0; burst(px, py + .03, '#8d8373', 1, .3); }
-  stream(S0 + dist); const zn = inMall(S0 + dist + 4) ? { id: 'mall', name: 'Savdo markazi', env: MALLENV } : zoneOf(S0 + dist), nm = RT.sec(S0 + dist + 10)[1];
-  if (zn.id !== zoneNow.id) { zoneNow = zn; if (mode === 'run') toast(zn.name); } if (zn.id === 'mall') { if (street !== zn.name) $('st').textContent = street = zn.name; } else if (nm && nm !== street) { street = nm; $('st').textContent = nm.replace(/'/g, '‘').replace('Srkver', 'Amir Temur xiyoboni'); } light(zoneNow, Math.min(1, dt * (zn.id === 'mall' ? 5 : 1.9)));
+  stream(S0 + dist); const zn = inMall(S0 + dist + 4) ? { id: 'mall', name: 'City Mall', env: MALLENV } : zoneOf(S0 + dist), nm = RT.sec(S0 + dist + 10)[1];
+  if (zn.id !== zoneNow.id) { zoneNow = zn; if (mode === 'run') toast(zn.name); } if (zn.id === 'mall') { if (street !== zn.name) $('st').textContent = street = zn.name; } else if (nm && nm !== street) { street = nm; $('st').textContent = nm.replace(/'/g, '‘'); } light(zoneNow, Math.min(1, dt * (zn.id === 'mall' ? 5 : 1.9)));
   obs = obs.filter(o => o.s + o.len / 2 > dist - 12 || (city.remove(o.m), false));
 }
 // Tanga yig'ilgan sari gilam o'lchagichi to'ladi, to'lsa qahramon uchib ketadi
@@ -266,7 +267,7 @@ const F0 = {}, F1 = {}; let hd = 0, street = '';
 const D = new THREE.Object3D(), look = new THREE.Vector3(); let camX = 0, camY = 0;
 function draw(dt) {
   life(dt, S0 + dist, mode === 'menu' || mode === 'shop' ? 0 : speed);
-  frameDt = dt; WIND.value = time; { const f = RT.at(S0 + dist, F0), a = RT.at(S0 + dist + 5, F1).h; hd += ((mode === 'menu' || mode === 'shop' ? f.h : (f.h + a) / 2) - hd) * 1; const c = Math.cos(hd), n = Math.sin(hd); city.rotation.y = hd; city.position.set(-(f.x * c + f.z * n), 0, f.x * n - f.z * c); const u = .62 + hd; sun.position.set(sun.target.position.x + Math.sin(u) * -15, 21, sun.target.position.z + Math.cos(u) * 13); sky.rotation.y = hd; }
+  frameDt = dt; WIND.value = time; { const f = RT.at(S0 + dist, F0), a0 = RT.at(S0 + dist + 5, F1).h, a = a0 + Math.round((f.h - a0) / 6.283185) * 6.283185; hd += ((mode === 'menu' || mode === 'shop' ? f.h : (f.h + a) / 2) - hd) * 1; const c = Math.cos(hd), n = Math.sin(hd); city.rotation.y = hd; city.position.set(-(f.x * c + f.z * n), 0, f.x * n - f.z * c); const u = .62 + hd; sun.position.set(sun.target.position.x + Math.sin(u) * -15, 21, sun.target.position.z + Math.cos(u) * 13); sky.rotation.y = hd; }
   for (const o of obs) if (o.v) place(o.m, S0 + o.s, o.x);
   for (const i of items) { place(i.m, S0 + i.s, i.x, i.y + Math.sin(time * 4) * .1); i.m.rotation.y = time * 2.6; }
   let n = 0; for (const c of coins) { if (n >= NC || c.s > dist + 120) continue; place(D, S0 + c.s, c.x, c.y); D.rotation.y = time * 3.4 + c.s * .25; D.updateMatrix(); coinMesh.setMatrixAt(n, D.matrix); coinIn.setMatrixAt(n++, D.matrix); }
@@ -282,7 +283,7 @@ function draw(dt) {
     g.visible = !(safe > .1 && run && Math.floor(time * 14) % 2 && !power.choy);
     guard.g.visible = gz < 8.5; const gx = guard.g.position.x + (px + (mode === 'dying' ? .25 : px > 1 ? -.95 : .95) - guard.g.position.x) * Math.min(1, dt * 7); guard.g.position.set(mode === 'dying' ? gx : gx, mode === 'dying' ? 0 : Math.max(0, py - .1) * (gz < 4 ? 1 : 0), gz); guard.g.rotation.y = 0; guard.pose(mode === 'dying' && gz < 1.3 ? 'grab' : 'run', phase + 1);
     camX += (px * .72 - camX) * Math.min(1, dt * 9); camY += (py * .72 - camY) * Math.min(1, dt * 6);
-    const port = cam.aspect < 1; cam.position.set(camX, camY + (port ? 3.75 : 3.2), port ? 5.7 : 5.4); cam.lookAt(look.set(camX * .9, camY + (port ? 1.35 : 1.5), -6));
+    const port = cam.aspect < 1; cam.position.set(camX, camY + (port ? 3.75 : 3.2), port ? 5.7 : 5.4); cam.lookAt(look.set(camX * .9, camY + (port ? 2.05 : 1.75), -6));
     if (trip > 0) cam.position.x += Math.sin(time * 60) * .07 * trip;
   }
   let q = 0; for (const p of sparks) { D.position.set(p.x, p.y, dist - p.s); D.rotation.y = 0; D.scale.setScalar(Math.min(1, p.t * 3.2)); D.updateMatrix(); spark.setMatrixAt(q, D.matrix); spark.setColorAt(q++, p.c); } D.scale.setScalar(1); spark.count = q; spark.instanceMatrix.needsUpdate = true; spark.instanceColor.needsUpdate = true;
@@ -316,7 +317,7 @@ function over() {
   card(`<h2>${rec ? 'Yangi rekord!' : 'Tutildingiz!'}</h2><div class="big">${fmt(sc)}</div><div class="st"><span>${fmt(dist)} metr</span><span class="coin">+${got}</span>${newStamps.map(n => `<span>Muhr: ${n}</span>`).join('')}</div>${goal()}<div class="list">${taskRows()}</div>
   ${revived ? '' : `<button class="teal" data-a="revive" ${S.coins < 150 ? 'disabled' : ''}>Qochib ketish: 150 tanga</button>`}<div class="two"><button data-a="menu" style="background:var(--line)">Menyu</button><button class="go" style="min-height:52px;font-size:20px" data-a="again">Yana!</button></div>`, 'over');
 }
-function pass() { card(`${close('Toshkent pasporti')}<p class="note">Muhr haqiqiy joyning o‘zida turadi: o‘sha yerdan yugurib o‘ting. To‘lgan sahifa ochkoni doimiy oshiradi: hozir <b>x${1 + pages()}</b>. Hammasi to‘lsa, oltin zar kamzul ochiladi.</p><div class="list">${ZONES.map(z => `<div class="pg"><p><span>${z.name}</span><span>${cnt(z)}/3</span></p><div class="sts">${z.pl.map((p, i) => { const g = S.stamps[z.id + i]; return `<div class="${g ? 'got' : ''}"><u>${g ? 'T' : '?'}</u>${p.n}</div>`; }).join('')}</div></div>`).join('')}</div><p class="note">Xarita: © OpenStreetMap contributors</p>`, 'pass'); }
+function pass() { card(`${close('Tashkent City pasporti')}<p class="note">Muhr haqiqiy joyning o‘zida turadi: o‘sha yerdan yugurib o‘ting. To‘lgan sahifa ochkoni doimiy oshiradi: hozir <b>x${1 + pages()}</b>. Hammasi to‘lsa, oltin zar kamzul ochiladi.</p><div class="list">${ZONES.map(z => `<div class="pg"><p><span>${z.name}</span><span>${cnt(z)}/3</span></p><div class="sts">${z.pl.map((p, i) => { const g = S.stamps[z.id + i]; return `<div class="${g ? 'got' : ''}"><u>${g ? 'T' : '?'}</u>${p.n}</div>`; }).join('')}</div></div>`).join('')}</div><p class="note">Xarita: © OpenStreetMap contributors</p>`, 'pass'); }
 function pickStart() { card(`${close('Qayerdan boshlaymiz?')}<div class="list">${ZONES.map((z, i) => `<button class="${(S.from || 0) === i ? 'teal' : 'ln'}" data-f="${i}"><b>${z.name}</b><small>${z.pl.map(p => p.n).join(', ')}</small></button>`).join('')}</div>`, 'pass'); }
 function task() { daily(); card(`${close('Bugungi vazifalar')}<div class="list">${taskRows()}</div><b>Ketma-ket kunlar: ${S.streak}</b><div class="days">${[1, 2, 3, 4, 5, 6, 7].map(i => `<span class="${i <= Math.min(7, S.streak) ? 'on' : ''}">${i}</span>`).join('')}</div><p class="note">Uchala vazifa bajarilsa, qo‘shimcha tanga beriladi va u har kuni oshadi. Bir kun o‘tkazib yuborilsa, hisob boshidan boshlanadi.</p>`, 'task'); }
 let tab = 'fit';
