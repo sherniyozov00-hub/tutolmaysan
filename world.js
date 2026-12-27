@@ -168,9 +168,10 @@ class Builder {
   }
   tree(t, x, z, s = 1) { this.spots.push({ t, x, z, s, y: 0, r: R() * 6.28, v: Math.floor(R() * 9), c: .82 + R() * .3 }); return this; }
   grass(x0, x1, z0, z1, n) { for (let i = 0; i < n; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), h = .2 + R() * .2, a = R() * 3.14; for (const q of [0, 1.57]) this.add(new THREE.PlaneGeometry(.75, h), x, .14 + h / 2, z, ['#ffffff', '#e6e0b8', '#dfeacb'][i % 3], { m: 'ot', ry: a + q }); } return this; }
-  done(shadow) {
+  done(shadow) { let r; const G = this.doneG(shadow); do r = G.next(); while (!r.done); return r.value; }
+  * doneG(shadow) {
     const parts = [], spots = this.spots, mk = (P, N, C, U, m) => { const g = new THREE.BufferGeometry(), A = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); A('position', P, 3); A('normal', N, 3); if (C) A('color', C, 3); if (U && U.length) A('uv', U, 2); parts.push([g, m]); };
-    for (const k in this.b) mk(...this.b[k], MAT[k]); if (this.s[0].length) mk(this.s[0], this.s[1], null, this.s[2], MAT.sign); this.b = this.s = null;
+    for (const k in this.b) { mk(...this.b[k], MAT[k]); this.b[k] = null; bolak(parts[parts.length - 1][0]); yield; } if (this.s[0].length) mk(this.s[0], this.s[1], null, this.s[2], MAT.sign); this.b = this.s = null;
     return () => {
       const o = new THREE.Group(); o.spots = spots;
       for (const [G, m] of parts) for (const g of bolak(G)) { const e = new THREE.Mesh(g, m); e.castShadow = (shadow && m !== MAT.sign && m !== MAT.harf) || m === MAT.metal || m === MAT.yog; e.receiveShadow = m !== MAT.glow; o.add(e); }

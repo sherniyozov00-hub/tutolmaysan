@@ -163,13 +163,15 @@ const stops = (b, s0, s1) => { // haqiqiy bekat va metro joylari
 
 // ---------- Bo'laklab qurish: faqat oldindagi kvartallar xotirada turadi ----------
 const parts = new Map();
-function part(g) {
+// partG - bo'lib-bo'lib quriladi: har kadrda bir necha millisekund, shunda o'yin tutilmaydi
+function part(g) { let r; const G = partG(g); do r = G.next(); while (!r.done); return r.value; }
+function* partG(g) {
   const b = new Builder(), s0 = g * GRP, s1 = Math.min(RT.L, s0 + GRP); if (s0 >= RT.L) return null; seed = 1000 + g * 37; const seen = new Set();
-  for (let k = s0 / SEC; k < s1 / SEC; k++) for (const i of CD.S[k] || []) if (!seen.has(i)) { seen.add(i); building(b, CD, i, true, true); }
-  streetPart(b, s0, s1); signsPart(b, s0, s1);
+  for (let k = s0 / SEC; k < s1 / SEC; k++) for (const i of CD.S[k] || []) if (!seen.has(i)) { seen.add(i); const e = seed; building(b, CD, i, true, true); yield; }
+  streetPart(b, s0, s1); yield; signsPart(b, s0, s1); yield;
   // Bulvar o'rtasi: gulzor, kafe va favvoralar yon tomonda
-  for (let s = s0; s < s1; s += 20) if (/Boule/.test(RT.sec(s)[1]) && RT.curve(s - 14, s + 14) < .01) for (const q of [-1, 1]) { const at = (d, l) => { const f = RT.at(s + d, {}); b.at(f.x + Math.cos(f.h) * q * l, f.z + Math.sin(f.h) * q * l, -f.h, .16); }, h = hash(s * q + 3); at(6, 5.6 + 3.4); if (h < .7) cafe(b, 0, 0, h < .35 ? '#efe8d8' : '#c8562f'); at(12, 5.6 + 1.1); flowers(b, 0, 0, 1.1, 4.4); }
-  const o = b.done()(); o.traverse(e => { if (e.isMesh) { e.castShadow = [MAT.metal, MAT.yog, MAT.shine].includes(e.material); } }); o.g = g; city.add(o); return o;
+  for (let s = s0; s < s1; s += 20) if (/Boule/.test(RT.sec(s)[1]) && RT.curve(s - 14, s + 14) < .01) for (const q of [-1, 1]) { const at = (d, l) => { const f = RT.at(s + d, {}); b.at(f.x + Math.cos(f.h) * q * l, f.z + Math.sin(f.h) * q * l, -f.h, .16); }, h = hash(s * q + 3); at(6, 5.6 + 3.4); if (h < .7) cafe(b, 0, 0, h < .35 ? '#efe8d8' : '#c8562f'); at(12, 5.6 + 1.1); flowers(b, 0, 0, 1.1, 4.4); yield; }
+  const o = (yield* b.doneG())(); o.traverse(e => { if (e.isMesh) { e.castShadow = [MAT.metal, MAT.yog, MAT.shine].includes(e.material); } }); o.g = g; city.add(o); return o;
 }
 let ALLT = null;
 function treesAll() { if (ALLT) return ALLT; const o = []; for (let i = 0; i < CD.T.length; i += 2) { const x = CD.T[i] / 10, z = CD.T[i + 1] / 10, h = hash(x * 3.7 + z * 1.1), f = hash(z * 7 + x), t = h < .42 ? 'chinor' : h < .58 ? 'terak' : h < .76 ? 'archa' : h < .9 ? 'orik' : 'tol'; o.push({ t, x, y: 0, z, r: f * 6.28, s: ({ chinor: .62, terak: .62, archa: .5, orik: .85, tol: .62 })[t] * (.78 + f * .4), v: Math.floor(f * 9), c: .84 + h * .28 }); }
@@ -177,12 +179,13 @@ function treesAll() { if (ALLT) return ALLT; const o = []; for (let i = 0; i < C
   o.push(...PLUS); for (const t of o) if (t.t === 'tol' && !t.q) t.q = 1; const X = (t, cx, cz, r, w, d) => { const k = Math.cos(r), s = Math.sin(r), u = (t.x - cx) * k - (t.z - cz) * s, v = (t.x - cx) * s + (t.z - cz) * k; return Math.abs(u) < w && Math.abs(v) < d; }; return ALLT = o.filter(t => !yolda(t.x, t.z, 5.7) && !X(t, -1086, 1298, -.085, 68, 49) && !X(t, -841, 1379, -.076, 95, 34)); }
 // Bog' ichidagi yo'l ustiga hech narsa tushmasin
 let BOGN = null; const yolda = (x, z, d) => { if (!BOGN) { BOGN = []; for (let s = 0; s < RT.L; s += 3) if (tor(s)) { const f = RT.at(s, {}); BOGN.push([f.x, f.z]); } } return BOGN.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < d * d); };
-let curSec = -1;
+let curSec = -1, qurG = null;
 /** Yo'lning s nuqtasi atrofini tayyorlaydi. all - hammasini birdaniga */
 function stream(s, all) {
   const w = RT.wrap(s), want = []; for (let d = -40; d < 330; d += GRP / 2) { const g = Math.floor(RT.wrap(s + d < 0 ? s + d + RT.L : s + d) / GRP); if (!want.includes(g)) want.push(g); }
   for (const [g, o] of parts) if (!want.includes(g)) { city.remove(o); o.traverse(e => { if (e.isMesh) e.geometry.dispose(); }); parts.delete(g); }
-  for (const g of want) if (!parts.has(g)) { const o = part(g); if (o) parts.set(g, o); if (!all) break; }
+  if (all) { for (const g of want) if (!parts.has(g)) { const o = part(g); if (o) parts.set(g, o); } qurG = null; }
+  else { if (qurG && !want.includes(qurG.g)) qurG = null; if (!qurG) for (const g of want) if (!parts.has(g)) { qurG = { g, G: partG(g) }; break; } if (qurG) { const t0 = performance.now(); let r; do r = qurG.G.next(); while (!r.done && performance.now() - t0 < 3); if (r.done) { if (r.value) parts.set(qurG.g, r.value); qurG = null; } } }
   const k = Math.floor(w / 20); if (k !== curSec || all) { curSec = k; const f = RT.at(s + 22, {}); forest.fill(treesAll(), f.x, f.z, f.h); }
   const im = w > RT.m0 - 230 && w < RT.m1 + 30; const zc = im ? RT.loc(w)[1] : 0, ayl = im && Math.abs(zc) < AYL.R + 1 && w > RT.m0 && w < RT.m1; if (KON.length) konYur(w, zc, im, WIND.value); if (im) zina.yur(WIND.value, zc); zina.g.visible = im; for (const g of zallar) g.visible = im && (ayl ? Math.abs(g.z - zc) < (g.uz ? 90 : 300) : g.z > zc - (g.ort || (g.uz ? 46 : 26)) && g.z < zc + (g.uz || 300));
 }

@@ -1,0 +1,3 @@
+from v import *
+# grafikasiz hisob-kitob vaqti (ms/kadr): renderer.render o'chirib qo'yiladi
+go(["""(async()=>{const g=__game;for(let i=0;i<200&&mallik.length<12;i++)await new Promise(r=>setTimeout(r,400));const R=g.renderer.render;const o=[];for(const s of [620,700,760,850,1150,1900,2500,3100]){g.start();g.go(s);for(let i=0;i<3;i++){g.safe(1);g.step(.016);g.draw(.016)}g.renderer.render=()=>{};let a=performance.now(),mx=0;for(let i=0;i<150;i++){const b=performance.now();g.safe(1);g.step(.016);g.draw(.016);mx=Math.max(mx,performance.now()-b)}o.push([s,+((performance.now()-a)/150).toFixed(2),+mx.toFixed(1)]);g.renderer.render=R}return o})()"""],'x.png')
