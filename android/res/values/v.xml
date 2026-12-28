@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><string name="nom">Tutolmaysan!</string><style name="T" parent="@android:style/Theme.Material.NoActionBar.Fullscreen"><item name="android:windowBackground">@color/fon</item><item name="android:statusBarColor">@color/fon</item><item name="android:navigationBarColor">@color/fon</item></style><color name="fon">#26343b</color></resources>

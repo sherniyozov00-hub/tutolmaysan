@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="uz.tutolmaysan.oyin" android:versionCode="1" android:versionName="1.0-sinov">
+<uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+<application android:label="@string/nom" android:icon="@mipmap/ikon" android:theme="@style/T" android:largeHeap="true" android:hardwareAccelerated="true" android:allowBackup="true">
+<activity android:name=".Oyin" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+</application></manifest>
