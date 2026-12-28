@@ -449,7 +449,7 @@ function person(type) {
   return { g, show, wear(o) { const [id, skin, hat] = o[type]; return show(id, skin, hat); },
     pose(mode, t) {
       if (!cur) return; const k = cur.fresh ? 1 : 1 - Math.exp(-frameDt * 16), s = cur.scene, u = t / 6.2832; cur.fresh = 0; let rx = 0, y = 0, ry = 0, z = 0;
-      if (mode === 'run') play(guard ? 'runG' : F ? 'runF' : 'run', u, Math.max(k, .5)); else if (mode === 'jump') { play(F ? 'runF' : 'run', .3, k, null); rx = .06; }
+      if (mode === 'run') play(guard ? 'runG' : F ? 'runF' : 'run', u, Math.max(k, .5)); else if (mode === 'jump') { const f = Math.max(0, Math.min(1, .5 - t / 23)); play(F ? 'runF' : 'run', .3 + f * .17, k * (f > .5 ? .6 : 1), null); rx = .10 - f * .16; } // t - tik tezlik: ko'tarilishda oyoq yig'ilgan, tushishda yoziladi
       else if (mode === 'slide') { play('sit', 0, k * 1.3 > 1 ? 1 : k * 1.3, REST); rx = -.62; y = -.36; z = -.1; } else if (mode === 'surf') { play(F ? 'idleF' : 'idle', t * .04, k, ARMS); ry = -.8; rx = 0; y = Math.sin(t * .4) * .02; }
       else if (mode === 'walk') play(F ? 'walkF' : 'walk', u, Math.max(k, .5)); else if (mode === 'trip') { play(F ? 'runF' : 'run', u, .6); rx = .3; } else if (mode === 'fall') { play('crouch', 0, k); } else if (mode === 'grab') play('angry', t * .02, k); else play(F ? 'idleF' : 'idle', t / 8, k);
       if (!guard || mode === 'grab') { // mimika

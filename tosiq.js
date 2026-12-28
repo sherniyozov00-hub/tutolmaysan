@@ -36,6 +36,7 @@ const steelRamp = make(b => { const L = 5, H = 2.9, a = Math.atan2(H, L), M = { 
 const VEH = { sedan: ['#cfd1cf', '#c9cac7', '#7f858a', '#23262a', '#5c1f22', '#2f3d52'].map((c, i) => car(c, 0, i % 3 === 1)).concat(car('#cbc9c2', 1)), van: ['#cfd0cc', '#c5c9c6', '#6f7f78'].map(van) };
 const buses = [bus('#3f7a55', '#d8d5ca', '17  CHORSU'), bus('#3c6288', '#d8d5ca', '51  BULVAR'), bus('#a8a9a4', '#3f7a55', '91  XADRA')], cargos = [cargo('#5b6b5c', '#b9bab6'), cargo('#6d6f70', '#38506b'), cargo('#7a6a50', '#8c2f28')], mallK = stall('SHARBATLAR', '#4a2c30'), kioskK = stall('GAZETALAR', '#2c4a5a');
 const one = a => a[Math.floor(Math.random() * a.length)];
+tulip.ogir = navbat.ogir = lowK[3].ogir = lowK[4].ogir = 1; // og'ir yoki yerga mahkamlangan to'siqlar urilganda uchmaydi
 const OB = {
   low: z => ({ mk: one(lows[z]), kind: 'low', h: .8, len: .6, w: 1.9 }), high: z => ({ mk: one(highs[z]), kind: 'high', h: 2.8, lo: 1.15, len: .5, w: 2 }),
   solid: (z, mv) => z === 'mall' ? { mk: cartK, kind: 'solid', h: 1.25, len: 1.9, w: 1.2 } : !mv && Math.random() < (z === 'piyoda' ? 1 : .22) ? (Math.random() < .5 ? { mk: solidK[0], kind: 'solid', h: 1.32, len: 1.2, w: 1.6 } : { mk: solidK[1], kind: 'solid', h: 1.27, len: 3.3, w: 1.7 }) : Math.random() < .3 ? { mk: one(VEH.van), kind: 'solid', h: 1.78, len: 3.6, w: 1.55 } : { mk: one(VEH.sedan), kind: 'solid', h: 1.46, len: 4.3, w: 1.75 },

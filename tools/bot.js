@@ -1,0 +1,9 @@
+(()=>{const G=__game,res=[],why={};for(let k=0;k<24;k++){G.start();window.__game.S.mute=true;let T=0,cd=0;while(T<240){const s=G.st;if(s.mode!=='run'){break}
+      cd-=.017;const look=s.speed*1.0+4;const cost=l=>{let c=0;for(const o of s.obs){if(o.l!==l)continue;const f=o.s-o.len/2-s.dist,b=o.s+o.len/2-s.dist;if(b<-.3||f>look+(o.v?9:0))continue;if(o.kind==='solid'&&s.py<o.h-.6){const rp=s.obs.find(q=>q.kind==='ramp'&&q.l===l&&q.s<o.s&&o.s-q.s<32&&q.s+2.5>s.dist-20&&(q.s-2.5>s.dist-.1||(s.lane===l&&s.py>.1)));if(!(o.long&&rp))c+=100-Math.max(0,f)}else if(o.kind!=='solid'&&o.kind!=='ramp')c+=1}return c};
+      if(cd<=0){const cs=[0,1,2].map(cost);let best=s.lane;for(const l of [s.lane-1,s.lane+1])if(l>=0&&l<3&&cs[l]<cs[best]-2){const side=s.obs.some(o=>o.l===l&&(o.kind==='solid'||o.kind==='ramp')&&o.s-o.len/2-s.dist<2.5&&o.s+o.len/2-s.dist>-1&&s.py<o.h-.6);if(!side)best=l}
+        if(best===s.lane&&cs[s.lane]>50){const far=s.lane===0?2:s.lane===2?0:-1;if(far>=0&&cs[far]<cs[s.lane]-20)best=1}
+        if(best!==s.lane){G.act(best<s.lane?'left':'right');cd=.17}
+        else for(const o of s.obs){if(o.l!==s.lane)continue;const f=o.s-o.len/2-s.dist;if(f>0&&f<s.speed*.2+.5){if(o.kind==='low'&&s.grounded&&s.py<1){G.act('up');cd=.1}if(o.kind==='high'&&s.slide<=0&&s.py<1){G.act('down');cd=.1}}}}
+      G.step(.017);T+=.017}
+      const s=G.st;res.push(Math.round(s.dist));if(s.mode!=='run'){const o=s.obs.filter(o=>Math.abs(o.s-s.dist)<o.len/2+1.5).map(o=>o.kind+(o.v?'V':'')+(o.long?'L':'')).join();why[o]=(why[o]||0)+1}}
+      return [res.sort((a,b)=>a-b),why,G.S.coins,G.S.stamps,G.S.prog]})()

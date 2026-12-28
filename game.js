@@ -43,7 +43,7 @@ let coinN = 0, coinT = 0;
 function sfx(k) {
   if (!AC || S.mute) return; const t = AC.currentTime;
   if (k === 'coin') { coinN = t - coinT < .5 ? Math.min(coinN + 1, 10) : 0; coinT = t; tone(720 * Math.pow(1.06, coinN), t, .13, .16, 'triangle'); tone(1440 * Math.pow(1.06, coinN), t + .03, .12, .08); }
-  if (k === 'jump') tone(260, t, .2, .2, 'triangle', 620); if (k === 'slide') tone(420, t, .22, .16, 'sawtooth', 120);
+  if (k === 'jump') tone(260, t, .2, .2, 'triangle', 620); if (k === 'land') { tone(120, t, .09, .13, 'sine', 55); } if (k === 'slide') tone(420, t, .22, .16, 'sawtooth', 120);
   if (k === 'hit') { tone(150, t, .3, .5, 'square', 50); } if (k === 'whistle') { for (const q of [0, .16]) { tone(2300, t + q, .14, .14, 'square', 2500); } }
   if (k === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .08, .22, .2, 'triangle'));
 }
@@ -103,7 +103,7 @@ const skyline = (() => {
   x.beginPath(); x.moveTo(660, 256); x.lineTo(676, 60); x.lineTo(679, 4); x.lineTo(682, 60); x.lineTo(698, 256); x.fill(); x.fillRect(666, 86, 26, 12);
   const t = new THREE.CanvasTexture(c), m = new THREE.Mesh(new THREE.PlaneGeometry(460, 46), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false })); m.position.set(0, 40, -215); m.renderOrder = -1; m.frustumCulled = false; scene.add(m); return m;
 })();
-function size() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 68 : 52; cam.updateProjectionMatrix(); }
+let fov0 = 60; function size() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = fov0 = w < h ? 68 : 52; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); save(); XOT.y('tutol-yengil', '1'); location.reload(); }); // telefon videoxotirani olib qo'ysa, o'yin qayta ochiladi
 
@@ -155,6 +155,9 @@ const PW = { magnit: ['Magnit', 9, 2, 'Tangalarni o‘ziga tortadi'], choy: ['Ko
 const LV = [200, 450, 900, 1600, 2600], lvl = k => Math.min(5, S.up[k] || 0), dur = k => PW[k][1] + PW[k][2] * lvl(k), FULL = 50, FLY = 3.9;
 
 // ---------- Holat ----------
+// Fizika holati: vx - yon tezlik, sq - qo'nishdagi siqilish, kut - oldindan bosilgan harakat, coy - chetdan tushgach sakrash uchun qolgan vaqt, kb - urilgandagi orqaga tepki, iz - qahramon izi (qo'riqchi shu izdan yuradi)
+let vx = 0, sq = 0, kut = null, kutT = 0, coy = 0, kb = 0, iz = [], yer = 0; const GR = 31, GT = 41, WY = 21; // ko'tarilish va tushish og'irligi, yo'lakka tortish kuchi
+const izda = d => { let i = iz.length - 1; while (i > 0 && iz[i - 1][0] > d) i--; return iz[i] || [0, px, py]; };
 let mode = 'menu', dist = 0, speed = 0, lane = 1, px = 0, py = 0, vy = 0, slide = 0, from = 1, time = 0, phase = 0, grounded = true;
 let danger = 0, gz = 9, safe = 0, trip = 0, got = 0, bonus = 0, revived = false, power = {}, newStamps = [], beaten = false, dieT = 0, roofM = 0, meter = 0;
 let esX = 0, burS = 0, eskU = 0, S0 = 0, done = {}, obs = [], coins = [], items = [], nextRow = 0, busy = [0, 0, 0], sinceItem = 0, zoneNow = ZONES[0], startT = 0;
@@ -208,7 +211,7 @@ function spawnRow() {
 }
 
 function reset() {
-  clearWorld(); dist = 0; lane = from = 1; px = py = vy = slide = 0; danger = 3.2; gz = 2.6; safe = 0; trip = 0; got = bonus = roofM = 0; revived = beaten = false; power = {}; newStamps = []; speed = 11; meter = 0; startT = 0;
+  clearWorld(); dist = 0; lane = from = 1; px = py = vy = vx = sq = kb = coy = yer = slide = 0; kut = null; iz = []; danger = 3.2; gz = 2.6; safe = 0; trip = 0; got = bonus = roofM = 0; revived = beaten = false; power = {}; newStamps = []; speed = 11; meter = 0; startT = 0;
   S0 = ZONES[S.from = S.from < ZONES.length ? S.from : 0].start; stream(S0, 1);
 }
 function toMenu() { mode = 'menu'; reset(); speed = 0; dress(); ui(); }
@@ -216,20 +219,22 @@ function start() { audio(); if (AC) AC.resume(); daily(); reset(); mode = 'run';
 let hintT; function hint(t) { $('hint').firstChild.textContent = t; $('hint').hidden = false; clearTimeout(hintT); hintT = setTimeout(() => $('hint').hidden = true, 4500); }
 let toastT; function toast(t, w) { const e = $('toast'); e.firstChild.textContent = t; e.className = w ? 'on warn' : 'on'; clearTimeout(toastT); toastT = setTimeout(() => e.className = '', 1500); }
 
+function sakra() { vy = 11.6; grounded = false; coy = 0; slide = 0; kut = null; sq = -.35; track('jumps', 1); sfx('jump'); }
 function act(a) {
   if (mode !== 'run') return;
+  if ((a === 'left' && lane === 0) || (a === 'right' && lane === 2)) { vx += a === 'left' ? -4.5 : 4.5; return; }
   if (a === 'left' && lane > 0) { from = lane; lane--; } if (a === 'right' && lane < 2) { from = lane; lane++; }
   if (power.gilam && (a === 'up' || a === 'down')) return;
-  if (a === 'up' && grounded) { vy = 11.6; grounded = false; slide = 0; track('jumps', 1); sfx('jump'); }
-  if (a === 'down') { if (!grounded) vy = -19; slide = .72; track('slides', 1); sfx('slide'); }
+  if (a === 'up') { if (grounded || coy > 0) sakra(); else { kut = 'up'; kutT = .17; } }
+  if (a === 'down') { if (!grounded) { vy = Math.min(vy, -20); kut = 'down'; kutT = .5; } slide = .72; track('slides', 1); sfx('slide'); }
 }
 function stumble(back) {
   if (safe > 0) return; if (power.choy) { delete power.choy; safe = 1.2; toast('Ko‘k choy asradi!'); return; }
-  if (back) lane = from; if (danger > 0 && startT > 3.2) return die(); danger = 6; trip = .45; safe = .6; sfx('hit'); sfx('whistle'); toast('Qo‘riqchi yetib keldi!', 1); if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+  if (back) { lane = from; vx = Math.sign(LX(from) - px || 1) * 7; } if (danger > 0 && startT > 3.2) return die(); danger = 6; trip = .45; safe = .6; sfx('hit'); sfx('whistle'); toast('Qo‘riqchi yetib keldi!', 1); if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
 }
 function die() {
   if (safe > 0) return; if (power.choy) { delete power.choy; safe = 1.6; clearAhead(16); toast('Ko‘k choy asradi!'); sfx('win'); return; }
-  mode = 'dying'; dieT = 0; sfx('hit'); setTimeout(() => sfx('whistle'), 300); if (navigator.vibrate) try { navigator.vibrate(150); } catch (e) {}
+  mode = 'dying'; dieT = 0; kb = Math.min(9, 2.5 + speed * .3); vy = 3.2; vx = 0; sfx('hit'); setTimeout(() => sfx('whistle'), 300); if (navigator.vibrate) try { navigator.vibrate(150); } catch (e) {}
 }
 function clearAhead(n) { obs = obs.filter(o => { if (o.s - o.len / 2 < dist + n && o.s + o.len / 2 > dist - 3) { city.remove(o.m); return false; } return true; }); }
 const score = () => Math.floor(dist * (1 + pages()) + got * 5 + bonus);
@@ -241,7 +246,7 @@ function step(dt) {
     if (power.ikki) bonus += (dist - d0) * (1 + pages());
     for (const k of ['danger', 'safe', 'trip', 'slide']) { if (k === 'danger') danger = Math.max(0, danger - dt); else if (k === 'safe') safe = Math.max(0, safe - dt); else if (k === 'trip') trip = Math.max(0, trip - dt); else slide = Math.max(0, slide - dt); }
     for (const k in power) if ((power[k] -= dt) <= 0) { delete power[k]; if (k === 'gilam') { safe = 1.5; vy = 0; grounded = false; clearAhead(speed * 1.9 + 6); } }
-    const tx = LX(lane); px += Math.sign(tx - px) * Math.min(Math.abs(tx - px), dt * (13 + speed * .25));
+    const tx = LX(lane), wy = WY + speed * .16; vx += ((tx - px) * wy * wy - vx * wy * 1.76) * dt; px += vx * dt; kutT -= dt; coy -= dt;
     while (nextRow < dist + 150) spawnRow();
     // To'qnashuv va yer balandligi
     let floor = 0; const ez = inMall(S0 + dist) ? eskH(RT.loc(S0 + dist)[1], px) : 0; eskU = 0;
@@ -251,14 +256,18 @@ function step(dt) {
       const f = o.s - o.len / 2, bk = o.s + o.len / 2; if (dist < f - .3 || dist > bk + .25 || air || Math.abs(px - o.x) > o.w / 2 + .22) continue;
       if (o.kind === 'ramp') { const h = Math.max(0, Math.min(1, (dist - f) / o.len)) * o.h; if (py > h - .75) floor = Math.max(floor, h); else if (!o.hit) { o.hit = 1; stumble(1); } }
       else if (o.kind === 'solid') { if (py >= o.h - .55) floor = Math.max(floor, o.h); else if (safe <= 0) { if (dist - f < speed * dt + .75 && Math.abs(px - o.x) < o.w / 2 - .05) { die(); break; } else if (!o.hit || time - o.hit > .5) { o.hit = time; stumble(1); } } }
-      else if (o.kind === 'low') { if (py < o.h - .3 && !o.hit) { o.hit = 1; stumble(); } }
+      else if (o.kind === 'low') { if (py < o.h - .3 && !o.hit) { o.hit = 1; if (!o.mk.ogir) o.uch = { vs: v * (.75 + Math.random() * .4), vx: (px - o.x) * -2 + (Math.random() - .5) * 5, vy: 3.4 + Math.random() * 2, y: 0, r: 0, w: 5 + Math.random() * 6, q: 0, qw: (Math.random() - .5) * 7 }; stumble(); } }
       else if (o.kind === 'high') { if (slide <= 0 && py < o.h && py + 1.65 > o.lo && !o.hit) { o.hit = 1; die(); break; } }
     }
     if (mode === 'run' && air) { const FLY2 = Math.max(FLY, ez ? ez[0] + 1.6 : 0); py += (FLY2 + Math.sin(time * 3) * .12 - py) * Math.min(1, dt * 5); vy = 0; grounded = false; }
     else if (mode === 'run') {
-      vy -= 31 * dt; py += vy * dt; if (py <= floor + .001 || (grounded && vy <= 0 && py - floor < .35)) { py = floor; vy = 0; grounded = true; } else grounded = false;
+      vy -= (vy > 0 ? GR : GT) * dt; py += vy * dt; yer = floor; if (py <= floor + .001 || (grounded && vy <= 0 && py - floor < .35)) {
+        if (!grounded) { const I = Math.min(1, -vy / 19); if (I > .25) { sq = I; burst(px, floor + .06, '#a89c86', Math.round(3 + I * 6), .32); sfx('land'); } }
+        py = floor; vy = 0; grounded = true; coy = .1; if (kut && kutT > 0) { if (kut === 'up') sakra(); else { slide = .72; kut = null; } } } else grounded = false;
       if (grounded && floor > 2) { roofM += dist - d0; if (roofM >= 1) { track('roof', Math.floor(roofM)); roofM %= 1; } }
     }
+    iz.push([dist, px, py]); if (iz.length > 260) iz.splice(0, 60); sq += (0 - sq) * Math.min(1, dt * 10);
+    for (const o of obs) if (o.uch) { const u = o.uch; u.vy -= 26 * dt; u.y += u.vy * dt; if (u.y < 0) { u.y = 0; u.vy = u.vy < -2 ? u.vy * -.38 : 0; u.vs *= .62; u.vx *= .6; u.w *= .55; u.qw *= .55; } o.s += u.vs * dt; o.x += u.vx * dt; u.r += u.w * dt; u.q += u.qw * dt; }
     // Yig'ish
     const mag = power.magnit;
     coins = coins.filter(c => { const ds = c.s - dist; if (mag && ds < 9 && ds > -1) { const k = Math.min(1, dt * 13); c.x += (px - c.x) * k; c.y += (py + .9 - c.y) * k; c.s += (dist + .3 - c.s) * k * .7; }
@@ -268,7 +277,7 @@ function step(dt) {
     if (!beaten && S.best > 300 && score() > S.best) { beaten = true; toast('Yangi rekord!'); sfx('win'); }
     gz += ((danger > 0 ? 1.55 : 9.5) - gz) * Math.min(1, dt * (danger > 0 ? 6 : 1.4));
   } else if (mode === 'dying') {
-    dieT += dt; gz += (.85 - gz) * Math.min(1, dt * 5); py = Math.max(0, py - dt * 9); if (dieT > 1.25) over();
+    dieT += dt; gz += (.85 - gz) * Math.min(1, dt * 5); dist -= kb * dt; kb *= Math.exp(-dt * 5.5); vy -= GT * dt; py += vy * dt; const y0 = Math.max(0, Math.min(yer, py + 1)); if (py < y0) { py = y0; if (vy < -4) { sq = .7; burst(px, py + .06, '#a89c86', 7, .35); } vy = vy < -4 ? vy * -.22 : 0; } if (dieT > 1.25) over();
   }
   VAQT.value = time % 1000; sparkStep(dt);
   stream(S0 + dist); const zn = inMall(S0 + dist + 4) ? { id: 'mall', name: 'City Mall', env: MALLENV } : zoneOf(S0 + dist), nm = RT.sec(S0 + dist + 10)[1];
@@ -294,27 +303,29 @@ const D = new THREE.Object3D(), look = new THREE.Vector3(); let camX = 0, camY =
 function draw(dt) {
   life(dt, S0 + dist, mode === 'menu' || mode === 'shop' ? 0 : speed); mallHayot(dt, S0 + dist);
   frameDt = dt; WIND.value = time; { const f = RT.at(S0 + dist, F0), a0 = RT.at(S0 + dist + 5, F1).h, a = a0 + Math.round((f.h - a0) / 6.283185) * 6.283185; hd += ((mode === 'menu' || mode === 'shop' ? f.h : (f.h + a) / 2) - hd) * 1; const c = Math.cos(hd), n = Math.sin(hd); city.rotation.y = hd; city.position.set(-(f.x * c + f.z * n), 0, f.x * n - f.z * c); const u = 1.08 + hd; sun.position.set(sun.target.position.x + Math.sin(u) * -16, 18.5, sun.target.position.z + Math.cos(u) * 16); sky.rotation.y = hd; }
-  for (const o of obs) if (o.v) place(o.m, S0 + o.s, o.x);
+  for (const o of obs) if (o.v) place(o.m, S0 + o.s, o.x); else if (o.uch) { place(o.m, S0 + o.s, o.x, o.uch.y + Math.abs(Math.sin(o.uch.r)) * .3); o.m.rotateY(o.uch.q); o.m.rotateX(-o.uch.r); }
   for (const i of items) { place(i.m, S0 + i.s, i.x, i.y + Math.sin(time * 4) * .1); i.m.rotation.y = time * 2.6; }
   let n = 0; for (const c of coins) { if (n >= NC || c.s > dist + 120) continue; place(D, S0 + c.s, c.x, c.y); D.rotation.y = time * 3.4 + c.s * .25; D.updateMatrix(); coinMesh.setMatrixAt(n, D.matrix); coinIn.setMatrixAt(n++, D.matrix); }
   coinMesh.count = coinIn.count = n; coinMesh.instanceMatrix.needsUpdate = coinIn.instanceMatrix.needsUpdate = true;
-  const g = hero.g, run = mode === 'run' || mode === 'pause'; g.position.set(px, py, 0);
+  const g = hero.g, run = mode === 'run' || mode === 'pause'; g.position.set(px, py, 0); g.rotation.z = 0; g.scale.set(1, 1, 1);
   if (mode === 'menu' || mode === 'shop') {
+    if (cam.fov !== fov0) { cam.fov = fov0; cam.updateProjectionMatrix(); }
     g.position.set(0, 0, -1); g.rotation.y = Math.PI + Math.sin(time * .5) * .22; hero.pose('idle', time); guard.g.visible = mode === 'menu'; guard.g.position.set(1.15, 0, -4.4); guard.g.rotation.y = Math.PI + .35; guard.pose('grab', time);
     const port = cam.aspect < 1; cam.position.set(port ? .2 : 0, 1.55, port ? 2.9 : 3.4); cam.lookAt(look.set(port ? .08 : 0, port ? .98 : .9, -1)); camX = 0; camY = 0;
     if (mode === 'shop') { cam.position.set(0, 1.35, port ? 4.1 : 3.8); cam.lookAt(look.set(0, port ? -.02 : .1, -1)); g.rotation.y = Math.PI + time * .7; hero.pose('idle', time); }
   } else {
-    const tilt = (LX(lane) - px) * -.16; g.rotation.y = tilt;
-    hero.pose(mode === 'dying' ? 'fall' : power.gilam ? 'surf' : trip > 0 ? 'trip' : slide > 0 ? 'slide' : !grounded ? 'jump' : 'run', phase);
+    const yon = Math.max(-1, Math.min(1, vx / 17)); g.rotation.y = yon * -.42; g.rotation.z = yon * -.20; g.scale.set(1 + sq * .05, 1 - sq * .11, 1 + sq * .05);
+    hero.pose(mode === 'dying' ? 'fall' : power.gilam ? 'surf' : trip > 0 ? 'trip' : slide > 0 ? 'slide' : !grounded ? 'jump' : 'run', !grounded && mode === 'run' ? vy : phase);
     g.visible = !(safe > .1 && run && Math.floor(time * 14) % 2 && !power.choy);
     const gE = inMall(S0 + dist) && (py > .3 || eskU) ? eskH(RT.loc(Math.max(0, S0 + dist - gz * .97))[1], px) : 0, zE = gE && py > gE[0] - 2.4; esX += ((zE ? 1 : 0) - esX) * Math.min(1, dt * 6);
-    guard.g.visible = gz < 8.5; const gx = guard.g.position.x + (px + (zE ? .1 : mode === 'dying' ? .25 : px > 1 ? -.95 : .95) - guard.g.position.x) * Math.min(1, dt * 7); guard.g.position.set(mode === 'dying' ? gx : gx, zE ? gE[0] : mode === 'dying' ? 0 : Math.max(0, py - .1) * (gz < 4 ? 1 : 0), gz); guard.g.rotation.y = 0; guard.pose(mode === 'dying' && gz < 1.3 ? 'grab' : 'run', phase + 1);
+    guard.g.visible = gz < 8.5; const iq = izda(dist - gz * .97), gx = guard.g.position.x + (iq[1] + (zE ? .1 : mode === 'dying' ? .25 : px > 1 ? -.95 : .95) - guard.g.position.x) * Math.min(1, dt * 7); guard.g.position.set(mode === 'dying' ? gx : gx, zE ? gE[0] : mode === 'dying' ? 0 : gz < 4 ? iq[2] : 0, gz); guard.g.rotation.y = 0; guard.pose(mode === 'dying' && gz < 1.3 ? 'grab' : 'run', phase + 1);
+    { const F = fov0 + (run ? Math.max(0, Math.min(1, (speed - 11) / 15)) * 7 + (power.gilam ? 5 : 0) : 0); if (Math.abs(cam.fov - F) > .02) { cam.fov += (F - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); } }
     camX += (px * (.72 + .24 * esX) - camX) * Math.min(1, dt * 9); camY += (py * .72 - camY) * Math.min(1, dt * 6);
-    const port = cam.aspect < 1; cam.position.set(camX, camY + (port ? 3.75 : 3.2), port ? 5.7 : 5.4); cam.lookAt(look.set(camX * .9, camY + (port ? 2.05 : 1.75), -6));
+    const port = cam.aspect < 1; cam.position.set(camX, camY + (port ? 3.75 : 3.2) - Math.max(0, sq) * .13, port ? 5.7 : 5.4); cam.lookAt(look.set(camX * .9, camY + (port ? 2.05 : 1.75), -6)); cam.rotateZ(yon * -.022);
     if (trip > 0) cam.position.x += Math.sin(time * 60) * .07 * trip;
   }
   let q = 0; for (const p of sparks) { D.position.set(p.x, p.y, dist - p.s); D.rotation.y = 0; D.scale.setScalar(Math.min(1, p.t * 3.2)); D.updateMatrix(); spark.setMatrixAt(q, D.matrix); spark.setColorAt(q++, p.c); } D.scale.setScalar(1); spark.count = q; spark.instanceMatrix.needsUpdate = true; spark.instanceColor.needsUpdate = true;
-  rug.visible = !!power.gilam && run; if (rug.visible) { rug.position.set(px, py - .03, 0); rug.rotation.z = (LX(lane) - px) * -.14; const a = rug.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = Math.sin(rugBase[i * 3 + 2] * 3 + time * 9) * .07 + Math.abs(rugBase[i * 3]) * .08; a.needsUpdate = true; rug.geometry.computeVertexNormals(); }
+  rug.visible = !!power.gilam && run; if (rug.visible) { rug.position.set(px, py - .03, 0); rug.rotation.z = vx * -.022; const a = rug.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = Math.sin(rugBase[i * 3 + 2] * 3 + time * 9) * .07 + Math.abs(rugBase[i * 3]) * .08; a.needsUpdate = true; rug.geometry.computeVertexNormals(); }
   shield.visible = !!power.choy && run; shield.position.set(px, py + .9, 0);
   ENVR[0] = Math.cos(hd); ENVR[1] = Math.sin(hd); SHAHAR[0] = city.position.x; SHAHAR[1] = city.position.z; SHAHAR[2] = scene.environment === ENVS[1] ? 0 : S.kech ? .4 : 1; const on = kengSoya(S0 + dist); renderer.render(scene, cam); if (on) for (const e of on) e.castShadow = false;
 }
@@ -369,11 +380,11 @@ $('card').onclick = e => {
   if (a === 'soft') { S.soft = !S.soft; save(); ratio = top(); sunF.castShadow = !S.soft; fs = -1e9; lag = 0; renderer.setPixelRatio(ratio); size(); mode = 'run'; pause(); }
   if (b.dataset.t) { tab = b.dataset.t; shopUI(); }
   if (b.dataset.u) { const k = b.dataset.u, c = LV[lvl(k)]; if (c && S.coins >= c) { S.coins -= c; S.up[k] = lvl(k) + 1; save(); sfx('win'); shopUI(1); } }
-  if (a === 'revive' && S.coins >= 150) { S.coins -= 150; save(); revived = true; mode = 'run'; clearAhead(26); safe = 2; danger = 0; gz = 6; vy = 0; slide = 0; px = LX(lane); ui(); }
+  if (a === 'revive' && S.coins >= 150) { S.coins -= 150; save(); revived = true; mode = 'run'; clearAhead(26); safe = 2; danger = 0; gz = 6; vy = vx = kb = 0; slide = 0; px = LX(lane); ui(); }
 };
 // Boshqaruv
 let tp = null; canvas.addEventListener('pointerdown', e => { tp = [e.clientX, e.clientY]; });
-addEventListener('pointermove', e => { if (!tp) return; const dx = e.clientX - tp[0], dy = e.clientY - tp[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return; act(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'); tp = null; });
+addEventListener('pointermove', e => { if (!tp) return; const dx = e.clientX - tp[0], dy = e.clientY - tp[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; const a = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up', b = tp[2]; tp = [e.clientX, e.clientY, a]; if (a !== b) act(a); }); // barmoqni uzmasdan ketma-ket bir necha harakat qilsa bo'ladi
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => tp = null);
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowDown: 'down', KeyS: 'down' };
 addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Escape') { pause(); return; } if (mode === 'run' && KEYS[e.code]) { e.preventDefault(); act(KEYS[e.code]); } });
@@ -382,7 +393,7 @@ addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Escape'
 let last = 0, slow = 0, frames = 0, lag = 0;
 function loop(t) {
   if (!window.__stop) requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; let dt = Math.min(.05, raw || .016);
-  if (mode !== 'pause') { const n = Math.ceil(dt / .017); for (let i = 0; i < n; i++) step(dt / n); }
+  if (mode !== 'pause') { const n = Math.ceil(dt / .0085); for (let i = 0; i < n; i++) step(dt / n); }
   draw(dt); music(); if (mode === 'run' && ++hudN % 4 === 0) hud();
   // Sekin telefonda sifatni pasaytiradi
   if (mode === 'run' && raw < .2) { slow += raw; if (++frames === 90) { const a = slow / 90; if (a > .0235 && ++lag > 1) { lag = 0; if (sun.shadow.mapSize.x > 2048) { for (const l of [sun, sunF]) { l.shadow.mapSize.set(2048, 2048); l.shadow.map?.dispose(); l.shadow.map = null; } fs = -1e9; } else if (ratio > Math.min(DPR, 2.4)) set(Math.min(DPR, 2.4)); else if (a > .03 && ratio > Math.min(DPR, 2)) set(Math.min(DPR, 2)); else if (a > .04) sunF.castShadow = false; } else if (a <= .0235) lag = 0; slow = frames = 0; } }
@@ -391,5 +402,5 @@ let hudN = 0; const set = r => { ratio = r; renderer.setPixelRatio(r); size(); }
 // Hamma rasm va shader yuklash ekranida tayyorlanadi: yugurish boshlanganda tutilish bo'lmaydi
 const issit = async (o, k = 3) => { const L = new Set(); o.traverse(e => { for (const m of [].concat(e.material || [])) for (const n of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) if (m[n] && m[n].image && m[n].version) L.add(m[n]); }); let i = 0; for (const t of L) { renderer.initTexture(t); if (++i % k === 0) await new Promise(r => setTimeout(r, 0)); } try { await renderer.compileAsync(o, cam, scene); } catch (e) {} };
 vaqt(!!S.kech); light(ZONES[0], 1); await issit(scene); toMenu(); $('load').remove(); lifeStart(issit, () => mode); requestAnimationFrame(loop);
-window.__game = { vaqt, forest: (x, z) => forest.fill(treesAll(), x, z), shadow(P) { const o = sunF.target.position.clone(), r = kengSoya; fs = -1e9; const on = kengSoya(1); for (const e of on) e.castShadow = true; requestAnimationFrame(() => 0); return on.length; }, stream, part, parts, fly, dress, scene, cam, renderer, heroes, guard, step, draw, act, start, hud, S, info: renderer.info, get st() { return { mode, dist, lane, px, py, speed, obs, busy, danger, slide, grounded, coins, items, got }; }, go(s) { S0 = s - dist; for (const o of [...obs, ...items]) city.remove(o.m); obs = []; items = []; coins = []; busy = [0, 0, 0]; nextRow = dist + 30; stream(s, 1); fs = -1e9; zoneNow = zoneOf(s); light(inMall(s) ? { id: 'mall', env: MALLENV } : zoneNow, 1); }, RT, city, safe(v) { safe = v; }, set(m) { mode = m; ui(); } };
+window.__game = { vaqt, forest: (x, z) => forest.fill(treesAll(), x, z), shadow(P) { const o = sunF.target.position.clone(), r = kengSoya; fs = -1e9; const on = kengSoya(1); for (const e of on) e.castShadow = true; requestAnimationFrame(() => 0); return on.length; }, stream, part, parts, fly, dress, scene, cam, renderer, heroes, guard, step, draw, act, start, hud, S, info: renderer.info, get st() { return { mode, dist, lane, px, py, vx, vy, sq, speed, obs, busy, danger, slide, grounded, coins, items, got }; }, go(s) { S0 = s - dist; for (const o of [...obs, ...items]) city.remove(o.m); obs = []; items = []; coins = []; busy = [0, 0, 0]; nextRow = dist + 30; stream(s, 1); fs = -1e9; zoneNow = zoneOf(s); light(inMall(s) ? { id: 'mall', env: MALLENV } : zoneNow, 1); }, RT, city, safe(v) { safe = v; }, set(m) { mode = m; ui(); } };
 })();
