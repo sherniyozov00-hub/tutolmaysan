@@ -1,0 +1,4 @@
+from v import *
+J="""(async()=>{for(let i=0;i<150&&mallik.length<18;i++)await new Promise(r=>setTimeout(r,500));const g=__game;g.vaqt(false);g.S.from=1;g.start();g.go(%d);for(let i=0;i<4;i++){g.safe(1);g.step(.02);g.draw(.1)}
+const m=mallik.slice(12).filter(m=>m.p.g.visible)[%d];if(!m)return 'yoq';const p=m.p.g.position.clone(),r=m.p.g.rotation.y;const v=city.localToWorld(new THREE.Vector3(p.x+Math.sin(r+%s)*5,2.2,p.z+Math.cos(r+%s)*5));const w=city.localToWorld(new THREE.Vector3(p.x,1,p.z));g.cam.position.copy(v);g.cam.fov=50;g.cam.updateProjectionMatrix();g.cam.lookAt(w);g.cam.updateMatrixWorld(true);g.renderer.render(g.scene,g.cam);for(const q of document.querySelectorAll('#hud,#hint'))q.style.visibility='hidden';return m.n})()"""
+go([J%(s,i,a,a) for s,i,a in ((640,0,'.6'),(640,2,'.6'),(780,0,'3.6'),(820,2,'.6'))],'sy.png',w=600,h=600,cols=4,tw=600,dpr=1.5)

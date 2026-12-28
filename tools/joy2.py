@@ -1,0 +1,4 @@
+from v import *
+go(["""(async()=>{for(let i=0;i<150&&mallik.length<18;i++)await new Promise(r=>setTimeout(r,500));const g=__game;g.vaqt(false);g.S.from=1;g.start();g.go(640);g.draw(.1);for(const q of zallar)q.visible=true;city.updateMatrixWorld(true);
+const o={};const r=new THREE.Raycaster();const hit=(x,z)=>{const[X,Z]=RT.joy(x,z);const v=city.localToWorld(new THREE.Vector3(X,2.6,Z));r.set(v,new THREE.Vector3(0,-1,0));r.far=2.55;const h=r.intersectObjects([g.scene],true).filter(h=>{let q=h.object;while(q){if(!q.visible)return 0;q=q.parent}return !h.object.isSkinnedMesh&&!h.object.isInstancedMesh&&h.point.y>.12});return h.length?+h[0].point.y.toFixed(1):0};
+const out={};for(const q of [-1,1]){const G=[];for(let z=-120;z<=120;z+=2){const R=[];for(let x=4;x<=13;x+=.3){let y=0;for(const [a,b] of [[0,0],[0,-.8],[0,.8]])y=y||hit(q*x+a,z+b);R.push(y?1:0)}G.push(R.join(''))}out[q]=G}return JSON.stringify(out)})()"""],'x.png',w=600,h=600)
